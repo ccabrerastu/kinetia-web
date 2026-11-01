@@ -22,7 +22,7 @@ export async function obtenerCatalogos() {
   const [paquetes, precios, ...catalogos] = await Promise.all([
     db.select<Paquete>(
       `SELECT idPaquete, nombre, num_sesiones, duracion_min, idPaqueteSiguiente
-       FROM tbPaquete WHERE activo = 1 ORDER BY idPaquete`,
+       FROM tbPaquete WHERE activo = 1 ORDER BY num_sesiones, nombre`,
     ),
     db.select<PrecioPaquete>('SELECT idPaquete, idOrigenPrecio, precio FROM tbPaquetePrecio'),
     activos('idPatologia, nombre, requiere_detalle', 'tbPatologia', 'idPatologia'),

@@ -15,7 +15,7 @@ import type {
   HorarioCitaDto,
 } from '../schemas/cita.schema'
 import { filtroBusqueda } from '../utils/busqueda'
-import { normalizarHora } from '../utils/fechas'
+import { formatearFecha, normalizarHora } from '../utils/fechas'
 
 interface SesionesVenta {
   idVenta: number
@@ -47,6 +47,7 @@ interface CitaParaCambio {
 export async function agendarEnTransaccion(tx: Db, datos: AgendarCitaDto, idUsuario: number): Promise<number> {
   const fuente = await resolverFuente(tx, datos)
   await validarHorarioDisponible(tx, fuente.idPaciente, datos)
+  await exigirDespuesDeLaUltimaSesion(tx, fuente, datos.fecha, normalizarHora(datos.hora))
   if (datos.idCitaOrigen) await exigirCitaReprogramable(tx, datos.idCitaOrigen, fuente)
 
   const { insertId } = await tx.query<ResultadoEscritura>('INSERT INTO tbCita SET ?', [
@@ -173,6 +174,37 @@ function calcularNumeroSesion(sesiones: SesionesVenta): number {
   return consumidas + 1
 }
 
+/**
+ * Las sesiones de un paquete van en orden: la nueva debe ser después de la última ya agendada
+ * (se pueden agendar varias de una vez, pero la 3.ª no puede quedar antes que la 2.ª).
+ */
+async function exigirDespuesDeLaUltimaSesion(tx: Db, fuente: FuenteSesion, fecha: string, hora: string) {
+  if (fuente.idVenta === null) return // la sesión gratis es una sola cita
+
+  const [ultima] = await tx.select<{ numeroSesion: number; fecha: string; hora: string; posterior: number }>(
+    `SELECT numero_sesion, fecha, hora, TIMESTAMP(?, ?) > TIMESTAMP(fecha, hora) AS posterior
+     FROM tbCita WHERE idVenta = ? AND estado <> 'cancelada'
+     ORDER BY fecha DESC, hora DESC LIMIT 1`,
+    [fecha, hora, fuente.idVenta],
+  )
+  if (ultima && !ultima.posterior) {
+    throw AppError.conflict(
+      `La sesión ${fuente.numeroSesion} debe ser después de la sesión ${ultima.numeroSesion} (${formatearFecha(ultima.fecha)} a las ${ultima.hora.slice(0, 5)})`,
+    )
+  }
+}
+
+/** Numera las sesiones vigentes de un paquete en el orden en que ocurren (1, 2, 3...), sin huecos ni repetidos. */
+async function renumerarSesiones(tx: Db, idVenta: number) {
+  await tx.query(
+    `UPDATE tbCita c
+     JOIN (SELECT idCita, ROW_NUMBER() OVER (ORDER BY fecha, hora, idCita) AS n
+           FROM tbCita WHERE idVenta = ? AND estado <> 'cancelada') orden ON orden.idCita = c.idCita
+     SET c.numero_sesion = orden.n`,
+    [idVenta],
+  )
+}
+
 async function exigirCitaReprogramable(tx: Db, idCitaOrigen: number, fuente: FuenteSesion) {
   const origen = await tx.exigir<{ estado: string; idVenta: number | null; idSesionGratis: number | null }>(
     'SELECT estado, idVenta, idSesionGratis FROM tbCita WHERE idCita = ?',
@@ -222,6 +254,8 @@ export async function cancelar(idCita: number, datos: CancelarCitaDto) {
        WHERE idCita = ?`,
       [datos.idMotivoCancelacion, datos.observacion ?? null, idCita],
     )
+    // Si se cancela una sesión del medio, las siguientes suben de número (la 3.ª pasa a ser la 2.ª)
+    if (cita.idVenta !== null) await renumerarSesiones(tx, cita.idVenta)
   })
   return { idCita, estado: 'cancelada' }
 }
@@ -297,15 +331,28 @@ export const cupos = (fecha: string) =>
     [fecha, fecha],
   )
 
-/** Paquetes de un paciente con sus sesiones (buscador del formulario de citas). */
-export function sesiones({ buscar, soloDisponibles }: BuscarSesionesDto) {
-  const filtro = filtroBusqueda(buscar, ['paciente', 'dni'])
-  const disponibles = soloDisponibles ? 'AND sesiones_restantes > 0' : ''
-  return db.select(`SELECT * FROM vwSesionesVenta WHERE ${filtro.sql} ${disponibles} ORDER BY paciente LIMIT 50`, filtro.params)
+/** Filtro SQL de las vistas de sesiones: un paciente por su id, o la búsqueda por nombre, apellido o DNI. */
+function filtroPaciente({ idPaciente, buscar }: Pick<BuscarSesionesDto, 'idPaciente' | 'buscar'>) {
+  return idPaciente !== undefined
+    ? { sql: 'idPaciente = ?', params: [idPaciente] }
+    : filtroBusqueda(buscar ?? '', ['paciente', 'dni'])
 }
 
-/** Sesiones gratis ganadas y aún sin canjear de los pacientes que coinciden con la búsqueda. */
-export function sesionesGratis({ buscar }: Pick<BuscarSesionesDto, 'buscar'>) {
-  const filtro = filtroBusqueda(buscar, ['paciente', 'dni'])
+/** Paquetes de un paciente con sus sesiones (para el formulario de citas). */
+export function sesiones(consulta: BuscarSesionesDto) {
+  const filtro = filtroPaciente(consulta)
+  const disponibles = consulta.soloDisponibles ? 'AND sesiones_restantes > 0' : ''
+  return db.select(
+    `SELECT s.*,
+            (SELECT MAX(TIMESTAMP(c.fecha, c.hora)) FROM tbCita c
+             WHERE c.idVenta = s.idVenta AND c.estado <> 'cancelada') AS ultima_cita
+     FROM vwSesionesVenta s WHERE ${filtro.sql} ${disponibles} ORDER BY paciente, idVenta LIMIT 50`,
+    filtro.params,
+  )
+}
+
+/** Sesiones gratis ganadas y aún sin canjear (no vencidas) de un paciente o de los que coinciden con la búsqueda. */
+export function sesionesGratis(consulta: BuscarSesionesDto) {
+  const filtro = filtroPaciente(consulta)
   return db.select(`SELECT * FROM vwSesionGratisDisponible WHERE ${filtro.sql} ORDER BY paciente LIMIT 50`, filtro.params)
 }

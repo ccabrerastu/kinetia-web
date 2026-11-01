@@ -7,6 +7,12 @@ export function soloMonto(texto: string): string {
   return resto.length > 0 ? `${entero}.${resto.join('').slice(0, 2)}` : entero
 }
 
+/** "12" -> 12; cualquier otra cosa (vacío, letras, 0, negativos) -> null. */
+export function enteroPositivo(texto: string | null): number | null {
+  const numero = Number(texto)
+  return texto !== null && Number.isInteger(numero) && numero > 0 ? numero : null
+}
+
 /** Fecha local de hoy como AAAA-MM-DD (formato de <input type="date">). */
 export const hoyISO = () => new Date().toLocaleDateString('en-CA')
 

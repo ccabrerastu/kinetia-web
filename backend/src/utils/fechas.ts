@@ -10,3 +10,6 @@ export const esFechaReal = (fecha: string) => {
 }
 
 export const diasEntre = (desde: string, hasta: string) => (Date.parse(hasta) - Date.parse(desde)) / 86_400_000
+
+/** "AAAA-MM-DD" -> "DD/MM/AAAA" (para mostrar en mensajes). */
+export const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/')

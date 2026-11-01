@@ -47,8 +47,12 @@ export const crearVentaSchema = (contexto: ContextoVenta) =>
     .superRefine((venta, ctx) => {
       const faltante = (campo: keyof VentaEntrada, message: string) => ctx.addIssue({ code: 'custom', path: [campo], message })
 
-      if (contexto.limite !== null && Number(venta.montoPagado) > contexto.limite) {
-        faltante('montoPagado', `No puede superar ${formatearSoles(contexto.limite)}`)
+      if (contexto.limite !== null) {
+        const monto = Number(venta.montoPagado)
+        if (monto > contexto.limite) faltante('montoPagado', `No puede superar ${formatearSoles(contexto.limite)}`)
+        else if (contexto.enDosAbonos && monto === contexto.limite) {
+          faltante('montoPagado', 'El primer abono debe ser menor al precio total. Para pagar todo, elige el paquete de pago completo.')
+        }
       }
       if (contexto.requiereConvenio && !venta.idConvenio) faltante('idConvenio', 'Selecciona la empresa del convenio')
       if (contexto.requiereComprobante && !venta.tieneComprobante) faltante('tieneComprobante', 'Adjunta el comprobante del pago')

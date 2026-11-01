@@ -41,13 +41,19 @@ export const agendaSchema = z
 
 export const cuposSchema = z.object({ fecha: fechaSchema })
 
-export const buscarSesionesSchema = z.object({
-  buscar: z.string().trim().min(2, 'Escribe al menos 2 letras para buscar').max(100),
-  soloDisponibles: z
-    .enum(['true', 'false'])
-    .default('true')
-    .transform((valor) => valor === 'true'),
-})
+/** Sesiones de un paciente: se piden por su id, o buscando por nombre, apellido o DNI. */
+export const buscarSesionesSchema = z
+  .object({
+    idPaciente: idSchema.optional(),
+    buscar: z.string().trim().min(2, 'Escribe al menos 2 letras para buscar').max(100).optional(),
+    soloDisponibles: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((valor) => valor === 'true'),
+  })
+  .refine((datos) => datos.idPaciente !== undefined || datos.buscar !== undefined, {
+    message: 'Indica el paciente (idPaciente) o un texto para buscar',
+  })
 
 export type HorarioCitaDto = z.infer<typeof horarioCitaSchema>
 export type AgendarCitaDto = z.infer<typeof agendarCitaSchema>

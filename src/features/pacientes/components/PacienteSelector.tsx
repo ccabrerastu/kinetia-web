@@ -26,11 +26,12 @@ export function PacienteSelector({ paciente, onElegir, onQuitar, error, disabled
   const errorId = `${id}-error`
   const [texto, setTexto] = useState('')
   const busqueda = texto.trim()
-  const resultados = useConsulta(
-    busqueda.length >= MIN_LETRAS ? busqueda : null,
-    () => buscarPacientes(busqueda),
-    ESPERA_MS,
-  )
+  const resultados = useConsulta(busqueda.length >= MIN_LETRAS ? busqueda : null, buscarPacientes, ESPERA_MS)
+
+  const elegir = (encontrado: Paciente) => {
+    setTexto('') // al pulsar "Cambiar" se empieza una búsqueda nueva, no con el texto anterior
+    onElegir(encontrado)
+  }
 
   if (paciente) {
     return (
@@ -84,7 +85,7 @@ export function PacienteSelector({ paciente, onElegir, onQuitar, error, disabled
               <li key={encontrado.idPaciente}>
                 <button
                   type="button"
-                  onClick={() => onElegir(encontrado)}
+                  onClick={() => elegir(encontrado)}
                   className={cn(
                     'flex min-h-14 w-full flex-col items-start justify-center px-4 py-2 text-left transition-colors',
                     'hover:bg-brand-50 focus-visible:bg-brand-50 focus-visible:outline-none',

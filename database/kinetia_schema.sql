@@ -374,6 +374,7 @@ FROM tbRol WHERE nombre = 'admin';
 INSERT INTO tbPaquete (nombre, num_sesiones) VALUES
   ('Sesión individual', 1),
   ('Paquete de 5 sesiones', 5),
+  ('Paquete de 10 sesiones (pago completo)', 10),
   ('Paquete de 10 sesiones primer abono', 10),
   ('Paquete de 10 sesiones segundo abono', 0),
   ('Solo evaluación', 1);
@@ -401,6 +402,9 @@ FROM (SELECT 'Sesión individual' AS paq, 'Precio regular' AS org, 50 AS precio
       UNION ALL SELECT 'Paquete de 5 sesiones', 'Precio regular', 230
       UNION ALL SELECT 'Paquete de 5 sesiones', 'Descuento por convenio', 175
       UNION ALL SELECT 'Paquete de 5 sesiones', 'Precio familiar de socio', 215
+      UNION ALL SELECT 'Paquete de 10 sesiones (pago completo)', 'Precio regular', 450
+      UNION ALL SELECT 'Paquete de 10 sesiones (pago completo)', 'Descuento por convenio', 350
+      UNION ALL SELECT 'Paquete de 10 sesiones (pago completo)', 'Precio familiar de socio', 420
       UNION ALL SELECT 'Paquete de 10 sesiones primer abono', 'Precio regular', 450
       UNION ALL SELECT 'Paquete de 10 sesiones primer abono', 'Descuento por convenio', 350
       UNION ALL SELECT 'Paquete de 10 sesiones primer abono', 'Precio familiar de socio', 420

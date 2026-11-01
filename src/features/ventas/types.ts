@@ -1,3 +1,5 @@
+import type { Paciente } from '@/features/pacientes/types'
+
 /** Venta registrada, tal como la entrega POST /api/ventas. */
 export interface Venta {
   idVenta: number
@@ -21,14 +23,24 @@ export interface PagoPendiente {
   idVenta: number
   codigoVenta: string
   idPaciente: number
+  codigoPaciente: string
   paciente: string
+  telefono: string
   paquetePagado: string
   idPaquetePendiente: number
   paquetePendiente: string
+  /** Cuándo se registró la venta del primer abono ("AAAA-MM-DD HH:MM:SS"). */
+  fechaVenta: string
   idOrigenPrecio: number
   idConvenio: number | null
   /** Lo que falta por pagar; null si la venta no tiene tarifa fija (promoción). */
   saldo: number | null
+}
+
+/** Paciente y segundo abono con los que el formulario de pago arranca ya elegidos. */
+export interface InicioVenta {
+  paciente: Paciente
+  abono: PagoPendiente
 }
 
 /** Datos que recibe POST /api/ventas (el comprobante viaja aparte, como archivo). */

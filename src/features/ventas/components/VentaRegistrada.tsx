@@ -1,4 +1,4 @@
-import { CircleCheck, Home, Wallet } from 'lucide-react'
+import { CircleCheck, ClipboardList, Wallet } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { formatearFecha, formatearSoles } from '@/lib/texto'
@@ -49,9 +49,9 @@ export function VentaRegistrada({ pago: { venta, cita }, alRegistrarOtro }: Vent
           Registrar otro pago
         </Button>
         <Button size="lg" variant="outline" asChild>
-          <Link to="/">
-            <Home className="size-5" aria-hidden />
-            Volver al inicio
+          <Link to="/pago">
+            <ClipboardList className="size-5" aria-hidden />
+            Ver pagos pendientes
           </Link>
         </Button>
       </div>

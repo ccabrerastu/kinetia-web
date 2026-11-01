@@ -1,0 +1,67 @@
+import { conSesion, errores, exito, lista, parametroQuery, parametroRuta, ref, type Objeto } from '../ayudas'
+
+export const rutasVentas: Record<string, Objeto> = {
+  '/api/ventas': {
+    post: {
+      tags: ['Pagos'],
+      summary: 'Registrar un pago',
+      description:
+        'Una **venta nueva** crea también su primera cita. El **segundo abono** (con `idVentaOrigen`) no pide motivo ni cita. ' +
+        'Si el medio de pago es billetera digital o transferencia, el comprobante es obligatorio: usa `multipart/form-data` con el JSON en el campo `datos` y el archivo en `comprobante` (imagen o PDF, hasta 5 MB). ' +
+        'Sin comprobante se puede enviar como JSON normal.',
+      security: conSesion,
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': { schema: ref('CrearVenta') },
+          'multipart/form-data': {
+            schema: {
+              type: 'object',
+              required: ['datos'],
+              properties: {
+                datos: { type: 'string', description: 'El mismo JSON de CrearVenta, como texto.' },
+                comprobante: { type: 'string', format: 'binary' },
+              },
+            },
+          },
+        },
+      },
+      responses: { 201: exito('Pago registrado', ref('Venta')), ...errores(400, 401, 404, 409) },
+    },
+  },
+  '/api/ventas/pendientes': {
+    get: {
+      tags: ['Pagos'],
+      summary: 'Segundos abonos pendientes',
+      description: 'Pacientes que pagaron el primer abono del paquete de 10 y aún no el segundo.',
+      security: conSesion,
+      parameters: [parametroQuery('idPaciente', 'Solo los de este paciente.', { type: 'integer', minimum: 1 })],
+      responses: { 200: exito('Pendientes', lista(ref('PagoPendiente'))), ...errores(400, 401) },
+    },
+  },
+  '/api/ventas/{idVenta}': {
+    get: {
+      tags: ['Pagos'],
+      summary: 'Una venta por su id',
+      security: conSesion,
+      parameters: [parametroRuta('idVenta', 'Id de la venta')],
+      responses: { 200: exito('Venta', ref('Venta')), ...errores(400, 401, 404) },
+    },
+  },
+  '/api/ventas/{idVenta}/comprobante': {
+    get: {
+      tags: ['Pagos'],
+      summary: 'Descargar el comprobante de una venta',
+      description: 'Solo con sesión iniciada: los comprobantes no son públicos.',
+      security: conSesion,
+      parameters: [parametroRuta('idVenta', 'Id de la venta')],
+      responses: {
+        200: {
+          description: 'La imagen o el PDF subido',
+          content: { 'image/*': { schema: { type: 'string', format: 'binary' } }, 'application/pdf': { schema: { type: 'string', format: 'binary' } } },
+        },
+        ...errores(401, 404),
+      },
+    },
+  },
+}

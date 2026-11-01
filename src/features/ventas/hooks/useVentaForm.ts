@@ -1,11 +1,12 @@
 import { useMemo, useState, type FormEvent } from 'react'
+import { AL_CAMBIAR_HORARIO } from '@/features/citas/horario'
 import type { Catalogos } from '@/features/catalogos/types'
 import type { Paciente } from '@/features/pacientes/types'
 import { erroresDeZod, erroresDelServidor, mostrarErrores, volverAlInicio } from '@/lib/formularios'
 import { soloMonto } from '@/lib/texto'
-import { derivarContexto, valoresInicialesVenta, type ContextoVenta } from '../contexto'
+import { derivarContexto, valoresDeAbono, valoresInicialesVenta, type ContextoVenta } from '../contexto'
 import { crearVentaSchema, type VentaEntrada, type VentaFormValues } from '../schemas/venta.schema'
-import type { PagoPendiente, SolicitudVenta, Venta } from '../types'
+import type { InicioVenta, PagoPendiente, SolicitudVenta, Venta } from '../types'
 import { registrarVenta } from '../ventas.api'
 
 type Campo = keyof VentaEntrada
@@ -39,10 +40,8 @@ const LIMPIAR: Partial<Record<keyof VentaFormValues, (valor: string) => string>>
   montoPagado: soloMonto,
 }
 
-/** Cambiar un campo obliga a rehacer otro: las horas disponibles dependen de la fecha. */
-const AL_CAMBIAR: Partial<Record<keyof VentaFormValues, Partial<VentaFormValues>>> = {
-  fecha: { hora: '' },
-}
+/** Cambiar un campo obliga a rehacer otro (por ahora, solo en el horario de la primera cita). */
+const AL_CAMBIAR: Partial<Record<keyof VentaFormValues, Partial<VentaFormValues>>> = AL_CAMBIAR_HORARIO
 
 function aSolicitud(
   valores: VentaFormValues,
@@ -72,12 +71,18 @@ function aSolicitud(
   }
 }
 
-/** Lógica del formulario de pago: valores, paciente, segundo abono, validación, envío y resultado. */
-export function useVentaForm(catalogos: Catalogos) {
-  const [valores, setValores] = useState<VentaFormValues>(() => valoresInicialesVenta(catalogos))
+/**
+ * Lógica del formulario de pago: valores, paciente, segundo abono, validación, envío y resultado.
+ * Con `inicio` arranca ya con el paciente y el segundo abono elegidos (viene de la lista de pagos pendientes).
+ */
+export function useVentaForm(catalogos: Catalogos, inicio: InicioVenta | null = null) {
+  const [valores, setValores] = useState<VentaFormValues>(() => {
+    const iniciales = valoresInicialesVenta(catalogos)
+    return inicio ? valoresDeAbono(iniciales, inicio.abono) : iniciales
+  })
   const [errores, setErrores] = useState<Errores>({})
-  const [paciente, setPaciente] = useState<Paciente | null>(null)
-  const [abono, setAbono] = useState<PagoPendiente | null>(null)
+  const [paciente, setPaciente] = useState<Paciente | null>(inicio?.paciente ?? null)
+  const [abono, setAbono] = useState<PagoPendiente | null>(inicio?.abono ?? null)
   const [comprobante, setComprobante] = useState<File | null>(null)
   const [errorServidor, setErrorServidor] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -119,16 +124,10 @@ export function useVentaForm(catalogos: Catalogos) {
     limpiarError('idPaciente')
   }
 
-  /** Pasa a registrar el segundo abono: paquete, origen del precio y convenio quedan como en el primero. */
+  /** Pasa a registrar el segundo abono de un paciente que ya estaba elegido. */
   const activarAbono = (pendiente: PagoPendiente) => {
     setAbono(pendiente)
-    setValores((actuales) => ({
-      ...actuales,
-      idPaquete: String(pendiente.idPaquetePendiente),
-      idOrigenPrecio: String(pendiente.idOrigenPrecio),
-      idConvenio: pendiente.idConvenio ? String(pendiente.idConvenio) : '',
-      montoPagado: '',
-    }))
+    setValores((actuales) => valoresDeAbono(actuales, pendiente))
   }
 
   /** Vuelve a registrar una venta nueva. */

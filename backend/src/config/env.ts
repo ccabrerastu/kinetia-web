@@ -2,6 +2,7 @@ import 'dotenv/config'
 import { z } from 'zod'
 
 const esquema = z.object({
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().default(3001),
   DB_HOST: z.string().default('localhost'),
   DB_PORT: z.coerce.number().default(3306),

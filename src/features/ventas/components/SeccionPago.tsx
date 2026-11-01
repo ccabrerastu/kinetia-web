@@ -104,6 +104,13 @@ function PrecioReferencia({ form }: { form: ReturnType<typeof useVentaForm> }) {
   if (contexto.limite === null) {
     return <p className="text-sm text-muted-foreground">Sin precio fijo: ingresa el monto acordado.</p>
   }
+  if (contexto.enDosAbonos) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Precio total: <strong className="text-foreground">{formatearSoles(contexto.limite)}</strong>. Se paga en dos abonos: ingresa el primero.
+      </p>
+    )
+  }
   return (
     <p className="text-sm text-muted-foreground">
       {abono ? 'Saldo pendiente' : 'Precio'}: <strong className="text-foreground">{formatearSoles(contexto.limite)}</strong>{' '}

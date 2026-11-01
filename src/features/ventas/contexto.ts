@@ -6,6 +6,8 @@ import type { VentaFormValues } from './schemas/venta.schema'
 export interface ContextoVenta {
   /** Es un segundo abono: paquete, origen del precio y convenio ya vienen de la primera venta. */
   esAbono: boolean
+  /** El paquete elegido se paga en dos abonos y este es el primero: se cobra una parte, no el total. */
+  enDosAbonos: boolean
   /** Precio del paquete elegido para el origen de precio elegido (null si no tiene tarifa fija). */
   tarifa: number | null
   /** Lo máximo que se puede cobrar ahora: el saldo (segundo abono) o la tarifa. */
@@ -24,6 +26,7 @@ export function derivarContexto(catalogos: Catalogos, valores: VentaFormValues, 
 
   return {
     esAbono: abono !== null,
+    enDosAbonos: abono === null && Boolean(paquete?.idPaqueteSiguiente),
     tarifa,
     limite: abono ? abono.saldo : tarifa,
     requiereConvenio: Boolean(origen?.requiereConvenio),
@@ -37,6 +40,15 @@ export function derivarContexto(catalogos: Catalogos, valores: VentaFormValues, 
 /** Paquetes que se pueden vender como venta nueva: los "segundos abonos" solo se registran desde un primer abono. */
 export const paquetesDeVentaNueva = (catalogos: Catalogos): Paquete[] =>
   catalogos.paquetes.filter((paquete) => !catalogos.paquetes.some((otro) => otro.idPaqueteSiguiente === paquete.idPaquete))
+
+/** Pasa el formulario al modo "segundo abono": paquete, origen del precio y convenio quedan como en el primero. */
+export const valoresDeAbono = (valores: VentaFormValues, abono: PagoPendiente): VentaFormValues => ({
+  ...valores,
+  idPaquete: String(abono.idPaquetePendiente),
+  idOrigenPrecio: String(abono.idOrigenPrecio),
+  idConvenio: abono.idConvenio ? String(abono.idConvenio) : '',
+  montoPagado: '',
+})
 
 /** Valores con los que arranca el formulario: el origen de precio más común (precio de lista) ya viene elegido. */
 export const valoresInicialesVenta = (catalogos: Catalogos): VentaFormValues => ({

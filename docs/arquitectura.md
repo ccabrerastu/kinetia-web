@@ -48,10 +48,12 @@ y el controller nunca escribe SQL: eso lo hace el service.
 | `components/layout/` | Estructura con sesión iniciada: barra superior con botón hamburguesa (celular) o menú fijo (escritorio) | `App.tsx` |
 | `pages/` | Pantallas sueltas (por ahora `InicioPage`) | `App.tsx` |
 | `features/pacientes/` | Registro de paciente nuevo y el buscador de pacientes (`PacienteSelector`, reutilizable) | `App.tsx` |
-| `features/ventas/` | Registro de pagos: paquete, monto, comprobante, motivo y primera cita; también el segundo abono | `App.tsx` |
-| `features/citas/` | Horas con cupos libres (`SelectorHora`), que usará también el formulario de citas | `features/ventas` |
+| `features/ventas/` | Pagos: la lista de segundos abonos pendientes (`/pago`) y el formulario de nuevo pago (`/pago/nuevo`) con paquete, monto, comprobante, motivo y primera cita | `App.tsx` |
+| `features/agenda/` | Calendario de la semana (`/agenda`, lunes a sábado) con las citas: semana completa en laptop, un día a la vez en celular, y flechas para cambiar de semana | `App.tsx` |
+| `features/citas/` | Formulario para agendar citas (`/cita/nueva`): qué sesión usa el paciente, quién atiende, fecha y hora. `SeleccionHorario` y `SelectorHora` también los usa el formulario de pagos | `App.tsx`, `features/ventas` |
 | `features/catalogos/` | Pide una sola vez los combos (canales, paquetes, etc.); `ConCatalogos` muestra carga o error | formularios |
 | `lib/useConsulta.ts` | Hook único para pedir datos que cambian (búsquedas, cupos, pagos pendientes) | `features/*` |
+| `lib/fechas.ts` | Cálculos de fechas (sumar días, lunes de la semana, nombres de días) sin sorpresas de zona horaria | `features/agenda` |
 | `lib/formularios.ts` | Reparte los errores del servidor entre campos y lleva la vista al primer error | hooks de formularios |
 | `features/auth/` | Todo lo del login, junto en un solo lugar | `App.tsx` |
 | ↳ `pages/LoginPage.tsx` | Arma la pantalla: panel de marca + formulario | `App.tsx` |
@@ -83,13 +85,14 @@ y el controller nunca escribe SQL: eso lo hace el service.
 | `config/upload.ts` | Dónde y cómo se guardan comprobantes y logo | `routes` |
 | `config/env.ts` | Lee y valida el archivo `.env` | todo el backend |
 | `errors/AppError.ts` | Error "esperado" con su código HTTP (400, 404, 409...) | `services`, `middlewares` |
+| `docs/` | La descripción de la API (OpenAPI) que muestra Swagger en `/swagger`: rutas por área y los datos que recibe y devuelve cada una | `app.ts` |
 | `utils/` | Ayudas pequeñas (códigos P0001/V0001, búsquedas, fechas) | `services` |
 
 ### Otras carpetas de la raíz
 
 | Carpeta | Contenido |
 |---|---|
-| `database/` | `kinetia_schema.sql`: tablas, vistas y datos iniciales |
+| `database/` | `kinetia_schema.sql`: todas las tablas, vistas y datos iniciales, en un solo archivo |
 | `logo/` | Imágenes del logo (el frontend las importa de aquí) |
 | `backend/uploads/comprobantes/` | Capturas de pago subidas (privadas, no públicas) |
 | `docs/` | Esta documentación |
@@ -275,6 +278,8 @@ Dos terminales, las dos encendidas a la vez:
 |---|---|---|---|
 | Backend | `backend/` | `npm run dev` | http://localhost:3001 |
 | Frontend | raíz | `npm run dev` | http://localhost:5173 |
+
+Con el backend encendido, la documentación interactiva de la API está en http://localhost:3001/swagger (solo en desarrollo: con `NODE_ENV=production` no se muestra).
 
 En desarrollo, Vite reenvía todo lo que empiece con `/api` al backend (el "proxy"). Por eso
 el frontend llama a `/api/...` y nunca escribe `localhost:3001`.

@@ -16,6 +16,8 @@ type TipoVenta = 'nueva' | 'segundoAbono'
 
 interface Paquete {
   idPaquete: number
+  /** Abono que debe seguir a este (solo el "primer abono" lo tiene). */
+  idPaqueteSiguiente: number | null
 }
 
 interface OrigenPrecio {
@@ -51,7 +53,7 @@ export async function registrar(datos: CrearVentaDto, comprobante: Express.Multe
   const idVenta = await withTransaction(async (tx) => {
     await tx.exigir('SELECT 1 FROM tbPaciente WHERE idPaciente = ?', [datos.idPaciente], 'El paciente no existe')
     const paquete = await tx.exigir<Paquete>(
-      'SELECT idPaquete FROM tbPaquete WHERE idPaquete = ? AND activo = 1',
+      'SELECT idPaquete, idPaqueteSiguiente FROM tbPaquete WHERE idPaquete = ? AND activo = 1',
       [datos.idPaquete],
       'El paquete no existe o está inactivo',
     )
@@ -70,7 +72,7 @@ export async function registrar(datos: CrearVentaDto, comprobante: Express.Multe
     await validarConvenio(tx, origenPrecio, datos.idConvenio)
     const archivo = await validarComprobante(medioPago, comprobante)
     const precios = await obtenerPrecios(tx, paquete.idPaquete, origenPrecio.idOrigenPrecio)
-    validarMonto(tipo, origen, precios.precioAplicado, datos.montoPagado)
+    validarMonto(tipo, paquete, origen, precios.precioAplicado, datos.montoPagado)
     await validarPrimeraCita(tx, tipo, datos)
     const patologias = await validarPatologias(tx, tipo, datos)
 
@@ -174,14 +176,23 @@ async function obtenerPrecios(tx: Db, idPaquete: number, idOrigenPrecio: number)
   return { precioLista: lista?.precio ?? null, precioAplicado: aplicado?.precio ?? null }
 }
 
-/** El monto no puede superar el precio del paquete (o el saldo, si es un segundo abono). */
-function validarMonto(tipo: TipoVenta, origen: VentaOrigen | null, precioAplicado: number | null, monto: number) {
+/**
+ * El monto no puede superar el precio del paquete (o el saldo, si es un segundo abono).
+ * Un primer abono tampoco puede ser el precio completo: para pagar todo existe el paquete de pago completo,
+ * y si no, quedaría un segundo abono pendiente de S/ 0.
+ */
+function validarMonto(tipo: TipoVenta, paquete: Paquete, origen: VentaOrigen | null, precioAplicado: number | null, monto: number) {
   const esAbono = tipo === 'segundoAbono' && origen
   const saldo = esAbono && esAbono.precioAplicado !== null ? redondear(esAbono.precioAplicado - esAbono.totalPagado) : null
   const limite = esAbono ? saldo : precioAplicado
 
   if (limite !== null && monto > limite) {
     throw AppError.badRequest(`El monto excede ${esAbono ? 'el saldo pendiente' : 'el precio del paquete'} (S/ ${limite})`)
+  }
+  if (tipo === 'nueva' && paquete.idPaqueteSiguiente !== null && limite !== null && monto === limite) {
+    throw AppError.badRequest(
+      `El primer abono debe ser menor al precio total (S/ ${limite}). Para pagar todo, elige el paquete de pago completo.`,
+    )
   }
 }
 

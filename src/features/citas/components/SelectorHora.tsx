@@ -19,7 +19,7 @@ const FECHA_VALIDA = /^\d{4}-\d{2}-\d{2}$/
 
 /** Horas de atención de un día, con los cupos libres de cada una. Las llenas no se pueden elegir. */
 export function SelectorHora({ fecha, value, onChange, error, disabled }: SelectorHoraProps) {
-  const cupos = useConsulta(FECHA_VALIDA.test(fecha) ? fecha : null, () => obtenerCupos(fecha))
+  const cupos = useConsulta(FECHA_VALIDA.test(fecha) ? fecha : null, obtenerCupos)
 
   return (
     <div className="space-y-2">

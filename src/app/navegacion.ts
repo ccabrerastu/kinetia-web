@@ -1,4 +1,4 @@
-import { UserPlus, Wallet, type LucideIcon } from 'lucide-react'
+import { CalendarDays, CalendarPlus, UserPlus, Wallet, WalletCards, type LucideIcon } from 'lucide-react'
 
 export interface ElementoMenu {
   ruta: string
@@ -8,18 +8,43 @@ export interface ElementoMenu {
   icono: LucideIcon
 }
 
-/** Opciones del menú lateral y accesos del inicio, en orden. Para agregar una pantalla, súmala aquí y en App.tsx. */
-export const ELEMENTOS_MENU: ElementoMenu[] = [
-  {
-    ruta: '/paciente/nuevo',
-    etiqueta: 'Registrar paciente',
-    descripcion: 'Datos personales y canal de captación',
-    icono: UserPlus,
-  },
-  {
-    ruta: '/pago/nuevo',
-    etiqueta: 'Registrar pago',
-    descripcion: 'Cobro de paquetes, abonos y primera cita',
-    icono: Wallet,
-  },
-]
+const REGISTRAR_PACIENTE: ElementoMenu = {
+  ruta: '/paciente/nuevo',
+  etiqueta: 'Registrar paciente',
+  descripcion: 'Datos personales y canal de captación',
+  icono: UserPlus,
+}
+
+const PAGOS: ElementoMenu = {
+  ruta: '/pago',
+  etiqueta: 'Pagos',
+  descripcion: 'Segundos abonos pendientes y nuevos pagos',
+  icono: WalletCards,
+}
+
+const REGISTRAR_PAGO: ElementoMenu = {
+  ruta: '/pago/nuevo',
+  etiqueta: 'Registrar pago',
+  descripcion: 'Cobro de un paquete o sesión, con su primera cita',
+  icono: Wallet,
+}
+
+const AGENDAR_CITA: ElementoMenu = {
+  ruta: '/cita/nueva',
+  etiqueta: 'Agendar cita',
+  descripcion: 'Sesiones de un paquete o sesión gratis',
+  icono: CalendarPlus,
+}
+
+const AGENDA: ElementoMenu = {
+  ruta: '/agenda',
+  etiqueta: 'Agenda',
+  descripcion: 'Calendario de la semana con las citas',
+  icono: CalendarDays,
+}
+
+/** Opciones del menú lateral, en orden. Para agregar una pantalla, súmala aquí y en App.tsx. */
+export const ELEMENTOS_MENU: ElementoMenu[] = [REGISTRAR_PACIENTE, PAGOS, AGENDAR_CITA, AGENDA]
+
+/** Accesos de la pantalla de inicio: el menú más atajos a las acciones más frecuentes. */
+export const ACCESOS_INICIO: ElementoMenu[] = [REGISTRAR_PACIENTE, REGISTRAR_PAGO, PAGOS, AGENDAR_CITA, AGENDA]
