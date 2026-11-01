@@ -1,0 +1,447 @@
+-- Kinetia - Centro de terapia física y rehabilitación
+-- Requiere MySQL 8.0.16+ (CHECK constraints)
+-- Convención: cada tabla tiene su llave primaria idNombreTabla (idCita, idPaciente...)
+-- y las llaves foráneas usan el mismo nombre de la llave que referencian.
+
+CREATE DATABASE IF NOT EXISTS `kinetia-registro`
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `kinetia-registro`;
+
+-- ---------------------------------------------------------------
+-- Roles y usuarios del sistema (quienes operan la web). Los usuarios
+-- NO son pacientes ni fisioterapeutas.
+-- ---------------------------------------------------------------
+CREATE TABLE tbRol (
+  idRol   INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nombre  VARCHAR(50)  NOT NULL,                    -- lo que puede hacer cada rol lo define el backend
+  activo  TINYINT(1)   NOT NULL DEFAULT 1,
+  PRIMARY KEY (idRol),
+  UNIQUE KEY uq_tbRol_nombre (nombre)
+) ENGINE=InnoDB;
+
+CREATE TABLE tbUsuario (
+  idUsuario       INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nombres         VARCHAR(100) NOT NULL,
+  apellidos       VARCHAR(100) NOT NULL,
+  usuario         VARCHAR(50)  NOT NULL,
+  password_hash   VARCHAR(100) NOT NULL,            -- bcryptjs
+  idRol           INT UNSIGNED NOT NULL,
+  activo          TINYINT(1)   NOT NULL DEFAULT 1,
+  creado_en       TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (idUsuario),
+  UNIQUE KEY uq_tbUsuario_usuario (usuario),
+  CONSTRAINT fk_tbUsuario_rol FOREIGN KEY (idRol) REFERENCES tbRol (idRol)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------
+-- Catálogos
+-- ---------------------------------------------------------------
+CREATE TABLE tbPatologia (
+  idPatologia  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nombre       VARCHAR(100) NOT NULL,
+  requiere_detalle TINYINT(1) NOT NULL DEFAULT 0,   -- si 1 ("Otros"), se debe escribir el detalle (motivo_otros)
+  activo       TINYINT(1)   NOT NULL DEFAULT 1,
+  PRIMARY KEY (idPatologia),
+  UNIQUE KEY uq_tbPatologia_nombre (nombre)
+) ENGINE=InnoDB;
+
+-- Canal por el que el paciente conoció el servicio
+CREATE TABLE tbCanalCaptacion (
+  idCanalCaptacion  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nombre            VARCHAR(100) NOT NULL,
+  activo            TINYINT(1)   NOT NULL DEFAULT 1,
+  PRIMARY KEY (idCanalCaptacion),
+  UNIQUE KEY uq_tbCanalCaptacion_nombre (nombre)
+) ENGINE=InnoDB;
+
+-- Motivos por los que se cancela una cita
+CREATE TABLE tbMotivoCancelacion (
+  idMotivoCancelacion  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nombre               VARCHAR(100) NOT NULL,
+  activo               TINYINT(1)   NOT NULL DEFAULT 1,
+  PRIMARY KEY (idMotivoCancelacion),
+  UNIQUE KEY uq_tbMotivoCancelacion_nombre (nombre)
+) ENGINE=InnoDB;
+
+-- Cómo se obtuvo el precio (precio regular, convenio, promoción)
+CREATE TABLE tbOrigenPrecio (
+  idOrigenPrecio     INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nombre             VARCHAR(100) NOT NULL,
+  requiere_convenio  TINYINT(1)   NOT NULL DEFAULT 0,  -- si 1, la venta debe indicar convenio (lo valida el backend)
+  es_precio_lista    TINYINT(1)   NOT NULL DEFAULT 0,  -- si 1, es la tarifa de lista (de ahí sale precio_lista de la venta)
+  acumula_sesion_gratis TINYINT(1) NOT NULL DEFAULT 0, -- si 1, las sesiones de esta venta cuentan para ganar la sesión gratis
+  activo             TINYINT(1)   NOT NULL DEFAULT 1,
+  PRIMARY KEY (idOrigenPrecio),
+  UNIQUE KEY uq_tbOrigenPrecio_nombre (nombre)
+) ENGINE=InnoDB;
+
+CREATE TABLE tbMedioPago (
+  idMedioPago           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nombre                VARCHAR(100) NOT NULL,
+  requiere_comprobante  TINYINT(1)   NOT NULL DEFAULT 0,  -- si 1, se debe subir comprobante (lo valida el backend)
+  activo                TINYINT(1)   NOT NULL DEFAULT 1,
+  PRIMARY KEY (idMedioPago),
+  UNIQUE KEY uq_tbMedioPago_nombre (nombre)
+) ENGINE=InnoDB;
+
+CREATE TABLE tbConvenio (
+  idConvenio  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nombre      VARCHAR(150) NOT NULL,
+  activo      TINYINT(1)   NOT NULL DEFAULT 1,
+  PRIMARY KEY (idConvenio),
+  UNIQUE KEY uq_tbConvenio_nombre (nombre)
+) ENGINE=InnoDB;
+
+CREATE TABLE tbPaquete (
+  idPaquete           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nombre              VARCHAR(100) NOT NULL,
+  num_sesiones        TINYINT UNSIGNED NOT NULL,    -- citas que otorga; el 2.º abono otorga 0 (las del 1.er abono)
+  duracion_min        SMALLINT UNSIGNED NOT NULL DEFAULT 60,
+  idPaqueteSiguiente  INT UNSIGNED NULL,            -- abono que debe seguir (primer abono -> segundo abono)
+  sesiones_sin_saldo  TINYINT UNSIGNED NULL,        -- citas permitidas mientras el siguiente abono no esté pagado
+  activo              TINYINT(1)   NOT NULL DEFAULT 1,
+  PRIMARY KEY (idPaquete),
+  UNIQUE KEY uq_tbPaquete_nombre (nombre),
+  CONSTRAINT fk_tbPaquete_siguiente FOREIGN KEY (idPaqueteSiguiente) REFERENCES tbPaquete (idPaquete)
+) ENGINE=InnoDB;
+
+-- Tarifario: precio de cada paquete según el origen del precio
+-- (precio de lista, convenio, familiar de socio). Para paquetes de 2 abonos el precio
+-- es el total y va en el "primer abono". "Promoción especial" no tiene tarifa fija.
+-- Al cambiar un precio, actualiza esta tabla: las ventas viejas conservan el suyo.
+CREATE TABLE tbPaquetePrecio (
+  idPaquete       INT UNSIGNED NOT NULL,
+  idOrigenPrecio  INT UNSIGNED NOT NULL,
+  precio          DECIMAL(10,2) NOT NULL,
+  PRIMARY KEY (idPaquete, idOrigenPrecio),
+  CONSTRAINT fk_tbPaqPrecio_paquete FOREIGN KEY (idPaquete)      REFERENCES tbPaquete (idPaquete),
+  CONSTRAINT fk_tbPaqPrecio_origen  FOREIGN KEY (idOrigenPrecio) REFERENCES tbOrigenPrecio (idOrigenPrecio),
+  CONSTRAINT ck_tbPaqPrecio_precio  CHECK (precio >= 0)
+) ENGINE=InnoDB;
+
+-- Fisioterapeutas que atienden (Diana, Daniel). No inician sesión en el sistema.
+CREATE TABLE tbFisioterapeuta (
+  idFisioterapeuta  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nombres           VARCHAR(100) NOT NULL,
+  apellidos         VARCHAR(100) NULL,
+  activo            TINYINT(1)   NOT NULL DEFAULT 1,
+  PRIMARY KEY (idFisioterapeuta)
+) ENGINE=InnoDB;
+
+-- Horas de atención y cupo por hora. dia_semana: 1 = lunes ... 6 = sábado.
+-- hora_inicio es el inicio del bloque de 1 hora (08:00 = bloque 8-9).
+CREATE TABLE tbHorarioAtencion (
+  idHorarioAtencion  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  dia_semana         TINYINT UNSIGNED NOT NULL,
+  hora_inicio        TIME NOT NULL,
+  capacidad          TINYINT UNSIGNED NOT NULL DEFAULT 3,  -- máx. pacientes por hora
+  activo             TINYINT(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (idHorarioAtencion),
+  UNIQUE KEY uq_tbHorario (dia_semana, hora_inicio),
+  CONSTRAINT ck_tbHorario_dia CHECK (dia_semana BETWEEN 1 AND 6)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------
+-- Formulario 1: registro de paciente nuevo
+-- ---------------------------------------------------------------
+CREATE TABLE tbPaciente (
+  idPaciente          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  codigo              VARCHAR(10)  NOT NULL,        -- P0333, P0334...
+  nombres             VARCHAR(100) NOT NULL,
+  apellidos           VARCHAR(100) NOT NULL,
+  dni                 VARCHAR(15)  NOT NULL,
+  fecha_nacimiento    DATE         NOT NULL,
+  telefono            VARCHAR(20)  NOT NULL,
+  genero              ENUM('femenino','masculino','otro') NOT NULL,
+  idCanalCaptacion   INT UNSIGNED NOT NULL,        -- cómo se enteró del servicio
+  idUsuarioRegistro   INT UNSIGNED NOT NULL,
+  creado_en           TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (idPaciente),
+  UNIQUE KEY uq_tbPaciente_codigo (codigo),
+  UNIQUE KEY uq_tbPaciente_dni (dni),
+  KEY idx_tbPaciente_apellidos (apellidos, nombres),
+  CONSTRAINT fk_tbPaciente_canal   FOREIGN KEY (idCanalCaptacion)  REFERENCES tbCanalCaptacion (idCanalCaptacion),
+  CONSTRAINT fk_tbPaciente_usuario FOREIGN KEY (idUsuarioRegistro) REFERENCES tbUsuario (idUsuario)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------
+-- Formulario 2: Pagos. Cada venta/transacción tiene su código (V0001...).
+-- Un paquete de 10 sesiones genera 2 ventas: el primer abono (otorga las
+-- 10 sesiones) y el segundo abono (idVentaOrigen apunta al primero).
+-- ---------------------------------------------------------------
+CREATE TABLE tbVenta (
+  idVenta            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  codigo             VARCHAR(10)  NOT NULL,         -- V0001...
+  idPaciente         INT UNSIGNED NOT NULL,
+  idPaquete          INT UNSIGNED NOT NULL,
+  idVentaOrigen      INT UNSIGNED NULL,             -- si es el 2.º abono: la venta del 1.er abono
+  motivo_otros       VARCHAR(255) NULL,             -- texto libre si marcó "Otros" en patologías
+  idOrigenPrecio     INT UNSIGNED NOT NULL,
+  idConvenio        INT UNSIGNED NULL,             -- solo si el origen de precio requiere convenio
+  precio_lista       DECIMAL(10,2) NULL,            -- tarifa "precio de lista" del paquete al momento de la venta
+  precio_aplicado    DECIMAL(10,2) NULL,            -- tarifa del origen elegido (convenio, socio...) al momento de la venta
+  monto_pagado       DECIMAL(10,2) NOT NULL,
+  idMedioPago       INT UNSIGNED NOT NULL,
+  -- Comprobante de pago (obligatorio si el medio lo requiere). Se guarda el nombre original
+  -- para mostrarlo y un nombre de alojamiento único con el que el archivo vive en el servidor.
+  comprobante_nombre_original    VARCHAR(255) NULL,
+  comprobante_nombre_alojamiento VARCHAR(100) NULL,
+  idUsuarioRegistro  INT UNSIGNED NOT NULL,
+  creado_en          TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (idVenta),
+  UNIQUE KEY uq_tbVenta_codigo (codigo),
+  KEY idx_tbVenta_paciente (idPaciente, creado_en),
+  CONSTRAINT fk_tbVenta_paciente FOREIGN KEY (idPaciente)        REFERENCES tbPaciente (idPaciente),
+  CONSTRAINT fk_tbVenta_paquete  FOREIGN KEY (idPaquete)         REFERENCES tbPaquete (idPaquete),
+  CONSTRAINT fk_tbVenta_origen   FOREIGN KEY (idVentaOrigen)     REFERENCES tbVenta (idVenta),
+  CONSTRAINT fk_tbVenta_precio   FOREIGN KEY (idOrigenPrecio)    REFERENCES tbOrigenPrecio (idOrigenPrecio),
+  CONSTRAINT fk_tbVenta_convenio FOREIGN KEY (idConvenio)        REFERENCES tbConvenio (idConvenio),
+  CONSTRAINT fk_tbVenta_medio    FOREIGN KEY (idMedioPago)       REFERENCES tbMedioPago (idMedioPago),
+  CONSTRAINT fk_tbVenta_usuario  FOREIGN KEY (idUsuarioRegistro) REFERENCES tbUsuario (idUsuario),
+  CONSTRAINT ck_tbVenta_monto    CHECK (monto_pagado >= 0),
+  CONSTRAINT ck_tbVenta_comprobante CHECK ((comprobante_nombre_original IS NULL) = (comprobante_nombre_alojamiento IS NULL))
+) ENGINE=InnoDB;
+
+-- Patologías tratadas en esta venta (una o varias). No se piden en el 2.º abono
+-- (usa las de la venta original). En una venta nueva el formulario muestra marcadas
+-- las de la última venta del paciente, para que solo las cambie si el motivo es otro.
+CREATE TABLE tbVentaPatologia (
+  idVenta      INT UNSIGNED NOT NULL,
+  idPatologia  INT UNSIGNED NOT NULL,
+  PRIMARY KEY (idVenta, idPatologia),
+  CONSTRAINT fk_tbVentaPat_venta     FOREIGN KEY (idVenta)     REFERENCES tbVenta (idVenta) ON DELETE CASCADE,
+  CONSTRAINT fk_tbVentaPat_patologia FOREIGN KEY (idPatologia) REFERENCES tbPatologia (idPatologia)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------
+-- Citas / sesiones. Cada cita sale de un paquete (idVenta: la venta "raíz", la que otorga
+-- las sesiones, no el 2.º abono) o de una sesión gratis ganada (idSesionGratis); nunca de ambos.
+-- La 1.ª cita se crea junto con la venta, desde el formulario de pagos.
+-- ---------------------------------------------------------------
+CREATE TABLE tbCita (
+  idCita               INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  idPaciente           INT UNSIGNED NOT NULL,       -- debe coincidir con el paciente de la venta o de la sesión gratis (lo valida el backend)
+  idVenta              INT UNSIGNED NULL,           -- paquete del que sale la sesión; NULL si es sesión gratis
+  idSesionGratis       INT UNSIGNED NULL,           -- sesión gratis que se canjea; NULL si es de un paquete
+  idFisioterapeuta     INT UNSIGNED NOT NULL,
+  numero_sesion        TINYINT UNSIGNED NOT NULL,   -- control actual: 1, 2, 3...
+  fecha                DATE NOT NULL,
+  hora                 TIME NOT NULL,               -- inicio del bloque horario
+  -- 'cancelada' (a tiempo, hasta 1 h antes) NO descuenta sesión y se puede reprogramar.
+  -- 'no_asistio' (no vino o no canceló a tiempo) SÍ descuenta sesión.
+  estado               ENUM('programada','asistio','no_asistio','cancelada') NOT NULL DEFAULT 'programada',
+  idCitaOrigen         INT UNSIGNED NULL,           -- si es una reprogramación: la cita cancelada de la que viene
+  idMotivoCancelacion  INT UNSIGNED NULL,           -- solo si estado = 'cancelada'
+  cancelacion_obs      VARCHAR(255) NULL,
+  cancelado_en         DATETIME NULL,
+  idUsuarioRegistro    INT UNSIGNED NOT NULL,
+  creado_en            TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (idCita),
+  KEY idx_tbCita_cupo (fecha, hora),                -- para contar cupos por hora
+  KEY idx_tbCita_venta (idVenta, numero_sesion),
+  KEY idx_tbCita_paciente (idPaciente, fecha, hora),
+  CONSTRAINT fk_tbCita_paciente FOREIGN KEY (idPaciente)         REFERENCES tbPaciente (idPaciente),
+  CONSTRAINT fk_tbCita_venta   FOREIGN KEY (idVenta)             REFERENCES tbVenta (idVenta),
+  CONSTRAINT fk_tbCita_fisio   FOREIGN KEY (idFisioterapeuta)    REFERENCES tbFisioterapeuta (idFisioterapeuta),
+  CONSTRAINT fk_tbCita_usuario FOREIGN KEY (idUsuarioRegistro)   REFERENCES tbUsuario (idUsuario),
+  CONSTRAINT fk_tbCita_origen  FOREIGN KEY (idCitaOrigen)        REFERENCES tbCita (idCita),
+  CONSTRAINT fk_tbCita_motivo  FOREIGN KEY (idMotivoCancelacion) REFERENCES tbMotivoCancelacion (idMotivoCancelacion),
+  CONSTRAINT ck_tbCita_cancelacion CHECK (estado <> 'cancelada' OR idMotivoCancelacion IS NOT NULL),
+  CONSTRAINT ck_tbCita_fuente CHECK ((idVenta IS NULL) <> (idSesionGratis IS NULL))
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------
+-- Sesión gratis: premio único por paciente. Lo gana la primera vez que ASISTE a 10 sesiones
+-- dentro de 6 meses (las cuenta el backend al marcar la asistencia); si vuelve a acumular
+-- 10, ya no se le da otro. Se canjea agendando una cita con idSesionGratis, a más tardar
+-- 7 días después de la 10.ª sesión (vence_en). Si la cita de canje se cancela a tiempo,
+-- el premio vuelve a estar disponible mientras no haya vencido.
+-- ---------------------------------------------------------------
+CREATE TABLE tbSesionGratis (
+  idSesionGratis  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  idPaciente      INT UNSIGNED NOT NULL,
+  idCitaGanadora  INT UNSIGNED NOT NULL,            -- la 10.ª sesión asistida que la otorgó
+  vence_en        DATE         NOT NULL,            -- fecha límite de la cita de canje
+  ganada_en       TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (idSesionGratis),
+  UNIQUE KEY uq_tbSesionGratis_paciente (idPaciente),   -- un solo premio por paciente
+  UNIQUE KEY uq_tbSesionGratis_ganadora (idCitaGanadora),
+  CONSTRAINT fk_tbSesGratis_paciente  FOREIGN KEY (idPaciente)     REFERENCES tbPaciente (idPaciente),
+  CONSTRAINT fk_tbSesGratis_ganadora  FOREIGN KEY (idCitaGanadora) REFERENCES tbCita (idCita)
+) ENGINE=InnoDB;
+
+ALTER TABLE tbCita
+  ADD CONSTRAINT fk_tbCita_sesiongratis FOREIGN KEY (idSesionGratis) REFERENCES tbSesionGratis (idSesionGratis);
+
+-- ---------------------------------------------------------------
+-- Vistas
+-- ---------------------------------------------------------------
+
+-- Sesiones por paquete: total, realizadas, agendadas y restantes.
+-- Alimenta el buscador (nombre, apellido o DNI) del formulario de citas.
+CREATE VIEW vwSesionesVenta AS
+SELECT v.idVenta, v.codigo AS codigo_venta,
+       p.idPaciente, p.codigo AS codigo_paciente, p.dni,
+       CONCAT(p.nombres, ' ', p.apellidos) AS paciente,
+       pq.nombre AS paquete, pq.num_sesiones AS sesiones_total,
+       COALESCE(SUM(c.estado = 'asistio'), 0)    AS sesiones_realizadas,
+       COALESCE(SUM(c.estado = 'no_asistio'), 0) AS sesiones_perdidas,
+       COALESCE(SUM(c.estado = 'programada'), 0) AS sesiones_agendadas,
+       -- las canceladas a tiempo no descuentan; las no asistidas sí
+       pq.num_sesiones - COALESCE(SUM(c.estado IN ('asistio','programada','no_asistio')), 0) AS sesiones_restantes,
+       (pq.idPaqueteSiguiente IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM tbVenta h WHERE h.idVentaOrigen = v.idVenta)) AS pago_pendiente,
+       -- tope de citas agendables hoy: si hay saldo sin pagar, solo sesiones_sin_saldo
+       CASE WHEN pq.idPaqueteSiguiente IS NOT NULL
+             AND NOT EXISTS (SELECT 1 FROM tbVenta h WHERE h.idVentaOrigen = v.idVenta)
+            THEN LEAST(pq.sesiones_sin_saldo, pq.num_sesiones)
+            ELSE pq.num_sesiones END AS sesiones_permitidas
+FROM tbVenta v
+JOIN tbPaciente p ON p.idPaciente = v.idPaciente
+JOIN tbPaquete pq ON pq.idPaquete = v.idPaquete
+LEFT JOIN tbCita c ON c.idVenta = v.idVenta
+WHERE v.idVentaOrigen IS NULL AND pq.num_sesiones > 0
+GROUP BY v.idVenta, v.codigo, p.idPaciente, p.codigo, p.dni, p.nombres, p.apellidos, pq.nombre,
+         pq.num_sesiones, pq.idPaqueteSiguiente, pq.sesiones_sin_saldo;
+
+-- Sesiones gratis ganadas, sin canjear (o cuya cita de canje se canceló) y que no han vencido.
+CREATE VIEW vwSesionGratisDisponible AS
+SELECT sg.idSesionGratis, p.idPaciente, p.codigo AS codigo_paciente, p.dni,
+       CONCAT(p.nombres, ' ', p.apellidos) AS paciente, sg.ganada_en, sg.vence_en
+FROM tbSesionGratis sg
+JOIN tbPaciente p ON p.idPaciente = sg.idPaciente
+WHERE sg.vence_en >= CURDATE() AND NOT EXISTS (SELECT 1 FROM tbCita c WHERE c.idSesionGratis = sg.idSesionGratis AND c.estado <> 'cancelada');
+
+-- Agenda del día (dashboard): una fila por paciente citado hoy.
+-- El frontend agrupa por hora; cada cuadro lleva su botón Cancelar si puede_cancelar = 1
+-- (solo hasta 1 hora antes de la cita).
+CREATE VIEW vwCitaDia AS
+SELECT c.idCita, c.fecha, c.hora, c.estado, c.numero_sesion,
+       COALESCE(pq.num_sesiones, 1) AS sesiones_total, v.codigo AS codigo_venta,
+       (c.idSesionGratis IS NOT NULL) AS es_sesion_gratis,
+       p.idPaciente, CONCAT(p.nombres, ' ', p.apellidos) AS paciente,
+       CONCAT(f.nombres, ' ', COALESCE(f.apellidos, '')) AS fisioterapeuta,
+       (c.estado = 'programada' AND TIMESTAMP(c.fecha, c.hora) - INTERVAL 1 HOUR > NOW()) AS puede_cancelar
+FROM tbCita c
+JOIN tbPaciente p ON p.idPaciente = c.idPaciente
+JOIN tbFisioterapeuta f ON f.idFisioterapeuta = c.idFisioterapeuta
+LEFT JOIN tbVenta v ON v.idVenta = c.idVenta
+LEFT JOIN tbPaquete pq ON pq.idPaquete = v.idPaquete
+WHERE c.fecha = CURDATE() AND c.estado <> 'cancelada';
+
+-- Calendario de horarios: todas las citas no canceladas, sin filtro de fecha.
+-- El frontend pide el rango (p. ej. la semana que se está viendo):
+--   SELECT * FROM vwCitaAgenda WHERE fecha BETWEEN ? AND ? ORDER BY fecha, hora;
+-- dia_semana usa la misma numeración que tbHorarioAtencion (1 = lunes ... 6 = sábado).
+CREATE VIEW vwCitaAgenda AS
+SELECT c.idCita, c.fecha, WEEKDAY(c.fecha) + 1 AS dia_semana, c.hora, c.estado, c.numero_sesion,
+       COALESCE(pq.num_sesiones, 1) AS sesiones_total, v.codigo AS codigo_venta,
+       (c.idSesionGratis IS NOT NULL) AS es_sesion_gratis,
+       p.idPaciente, CONCAT(p.nombres, ' ', p.apellidos) AS paciente, p.dni, p.telefono,
+       f.idFisioterapeuta, CONCAT(f.nombres, ' ', COALESCE(f.apellidos, '')) AS fisioterapeuta,
+       (c.estado = 'programada' AND TIMESTAMP(c.fecha, c.hora) - INTERVAL 1 HOUR > NOW()) AS puede_cancelar
+FROM tbCita c
+JOIN tbPaciente p ON p.idPaciente = c.idPaciente
+JOIN tbFisioterapeuta f ON f.idFisioterapeuta = c.idFisioterapeuta
+LEFT JOIN tbVenta v ON v.idVenta = c.idVenta
+LEFT JOIN tbPaquete pq ON pq.idPaquete = v.idPaquete
+WHERE c.estado <> 'cancelada';
+
+-- Pagos pendientes: ventas cuyo paquete exige un abono siguiente que aún no se registró.
+CREATE VIEW vwPagoPendiente AS
+SELECT v.idVenta, v.codigo AS codigo_venta,
+       p.idPaciente, p.codigo AS codigo_paciente,
+       CONCAT(p.nombres, ' ', p.apellidos) AS paciente, p.telefono,
+       pq.nombre AS paquete_pagado, sig.idPaquete AS idPaquetePendiente,
+       sig.nombre AS paquete_pendiente, v.creado_en AS fecha_venta
+FROM tbVenta v
+JOIN tbPaciente p   ON p.idPaciente = v.idPaciente
+JOIN tbPaquete  pq  ON pq.idPaquete = v.idPaquete
+JOIN tbPaquete  sig ON sig.idPaquete = pq.idPaqueteSiguiente
+WHERE NOT EXISTS (SELECT 1 FROM tbVenta h WHERE h.idVentaOrigen = v.idVenta);
+
+-- ---------------------------------------------------------------
+-- Datos iniciales
+-- ---------------------------------------------------------------
+INSERT INTO tbRol (nombre) VALUES ('admin'), ('asistente');
+
+-- Administrador inicial: usuario admin-kinetia (contraseña en bcrypt; cámbiala al entrar)
+INSERT INTO tbUsuario (nombres, apellidos, usuario, password_hash, idRol)
+SELECT 'Admin', 'Kinetia', 'admin-kinetia',
+       '$2b$10$eU4AigFVEtB36e7SEP5tuuO3C4KmiN53ca0EcPhjbN3j6cQ.e2G5q', idRol
+FROM tbRol WHERE nombre = 'admin';
+
+INSERT INTO tbPaquete (nombre, num_sesiones) VALUES
+  ('Sesión individual', 1),
+  ('Paquete de 5 sesiones', 5),
+  ('Paquete de 10 sesiones primer abono', 10),
+  ('Paquete de 10 sesiones segundo abono', 0),
+  ('Solo evaluación', 1);
+
+UPDATE tbPaquete s JOIN tbPaquete n ON n.nombre = 'Paquete de 10 sesiones segundo abono'
+   SET s.idPaqueteSiguiente = n.idPaquete
+ WHERE s.nombre = 'Paquete de 10 sesiones primer abono';
+
+-- Saldo pagado antes de la sesión 5: sin el 2.º abono solo se permiten 4 citas
+UPDATE tbPaquete SET sesiones_sin_saldo = 4 WHERE nombre = 'Paquete de 10 sesiones primer abono';
+
+-- Solo el precio de lista acumula para la sesión gratis (cámbialo con un UPDATE si convenio también cuenta)
+INSERT INTO tbOrigenPrecio (nombre, requiere_convenio, es_precio_lista, acumula_sesion_gratis) VALUES
+  ('Precio regular', 0, 1, 1),
+  ('Descuento por convenio', 1, 0, 0),
+  ('Precio familiar de socio', 1, 0, 0),
+  ('Promoción especial', 0, 0, 0);
+
+-- Tarifario (S/): lista, convenio, familiar de socio
+INSERT INTO tbPaquetePrecio (idPaquete, idOrigenPrecio, precio)
+SELECT q.idPaquete, o.idOrigenPrecio, x.precio
+FROM (SELECT 'Sesión individual' AS paq, 'Precio regular' AS org, 50 AS precio
+      UNION ALL SELECT 'Sesión individual', 'Descuento por convenio', 40
+      UNION ALL SELECT 'Sesión individual', 'Precio familiar de socio', 45
+      UNION ALL SELECT 'Paquete de 5 sesiones', 'Precio regular', 230
+      UNION ALL SELECT 'Paquete de 5 sesiones', 'Descuento por convenio', 175
+      UNION ALL SELECT 'Paquete de 5 sesiones', 'Precio familiar de socio', 215
+      UNION ALL SELECT 'Paquete de 10 sesiones primer abono', 'Precio regular', 450
+      UNION ALL SELECT 'Paquete de 10 sesiones primer abono', 'Descuento por convenio', 350
+      UNION ALL SELECT 'Paquete de 10 sesiones primer abono', 'Precio familiar de socio', 420
+      UNION ALL SELECT 'Solo evaluación', 'Precio regular', 30) x
+JOIN tbPaquete q ON q.nombre = x.paq
+JOIN tbOrigenPrecio o ON o.nombre = x.org;
+
+INSERT INTO tbMedioPago (nombre, requiere_comprobante) VALUES
+  ('Efectivo', 0),
+  ('Billetera digital (Yape, Plin)', 1),
+  ('Transferencia bancaria', 1);
+
+INSERT INTO tbConvenio (nombre) VALUES
+  ('Bodylife Gym'),
+  ('Doctores Mimbela'),
+  ('Dental Tropics'),
+  ('Centro Psicológico Montero');
+
+INSERT INTO tbFisioterapeuta (nombres, apellidos) VALUES
+  ('Diana', 'Berrospi'),
+  ('Daniel', 'Castro');
+
+-- Lunes a sábado, bloques 8-12 y 16-20, 3 pacientes por hora
+INSERT INTO tbHorarioAtencion (dia_semana, hora_inicio)
+SELECT d.dia, h.hora
+FROM (SELECT 1 AS dia UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6) d
+CROSS JOIN (SELECT '08:00:00' AS hora UNION SELECT '09:00:00' UNION SELECT '10:00:00' UNION SELECT '11:00:00'
+            UNION SELECT '16:00:00' UNION SELECT '17:00:00' UNION SELECT '18:00:00' UNION SELECT '19:00:00') h;
+
+-- Lista provisional de motivos de cancelación: ajustar a los reales
+INSERT INTO tbMotivoCancelacion (nombre) VALUES
+  ('Asunto personal'), ('Irresponsabilidad'), ('Duelo'),
+  ('Enfermedad'), ('Motivos de trabajo'), ('Otro');
+
+-- Lista provisional de canales: ajustar a los reales del centro
+INSERT INTO tbCanalCaptacion (nombre) VALUES
+  ('Instagram'), ('Facebook'), ('TikTok'), ('Google'),
+  ('Recomendación de un paciente'), ('Convenio con empresa'), ('Otro');
+
+-- Motivos de consulta (según el formulario del centro)
+INSERT INTO tbPatologia (nombre, requiere_detalle) VALUES
+  ('Cervical / cuello', 0), ('Hombro', 0), ('Brazo / codo', 0), ('Muñeca / mano', 0),
+  ('Espalda / columna', 0), ('Cadera', 0), ('Rodilla', 0), ('Tobillo / pie', 0),
+  ('Piso pélvico', 0), ('Embarazo / postparto', 0), ('Rehabilitación neurológica', 0), ('Otros', 1);

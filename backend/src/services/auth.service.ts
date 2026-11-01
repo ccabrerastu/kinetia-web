@@ -1,0 +1,46 @@
+import bcrypt from 'bcryptjs'
+import jwt, { type SignOptions } from 'jsonwebtoken'
+import { db } from '../config/db'
+import { env } from '../config/env'
+import { AppError } from '../errors/AppError'
+import type { LoginDto } from '../schemas/auth.schema'
+
+interface UsuarioConClave {
+  idUsuario: number
+  nombres: string
+  apellidos: string
+  passwordHash: string
+  rol: string
+}
+
+export type PerfilUsuario = Omit<UsuarioConClave, 'passwordHash'>
+
+const SELECT_USUARIO = `
+  SELECT u.idUsuario, u.nombres, u.apellidos, u.password_hash, r.nombre AS rol
+  FROM tbUsuario u
+  JOIN tbRol r ON r.idRol = u.idRol
+  WHERE u.activo = 1 AND r.activo = 1`
+
+const aPerfil = ({ passwordHash: _omitido, ...perfil }: UsuarioConClave): PerfilUsuario => perfil
+
+export async function iniciarSesion({ usuario, password }: LoginDto) {
+  const [registro] = await db.select<UsuarioConClave>(`${SELECT_USUARIO} AND u.usuario = ?`, [usuario])
+
+  if (!registro || !(await bcrypt.compare(password, registro.passwordHash))) {
+    throw AppError.unauthorized('Usuario o contraseña incorrectos')
+  }
+
+  const token = jwt.sign({ idUsuario: registro.idUsuario, rol: registro.rol }, env.JWT_SECRET, {
+    expiresIn: env.JWT_EXPIRES_IN as SignOptions['expiresIn'],
+  })
+  return { token, usuario: aPerfil(registro) }
+}
+
+export async function obtenerPerfil(idUsuario: number): Promise<PerfilUsuario> {
+  const registro = await db.exigir<UsuarioConClave>(
+    `${SELECT_USUARIO} AND u.idUsuario = ?`,
+    [idUsuario],
+    'El usuario ya no existe o fue desactivado',
+  )
+  return aPerfil(registro)
+}

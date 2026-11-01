@@ -1,0 +1,20 @@
+import path from 'node:path'
+import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  resolve: {
+    alias: {
+      '@': path.resolve(import.meta.dirname, 'src'),
+      '@logo': path.resolve(import.meta.dirname, 'logo'),
+    },
+  },
+  server: {
+    port: 5173,
+    proxy: {
+      '/api': process.env.API_PROXY_TARGET ?? 'http://localhost:3001',
+    },
+  },
+})

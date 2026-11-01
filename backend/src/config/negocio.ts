@@ -1,0 +1,21 @@
+/** Reglas de negocio del centro, en un solo lugar. */
+
+export const ROLES = {
+  ADMIN: 'admin',
+  ASISTENTE: 'asistente',
+} as const
+
+/** Una cita solo se puede cancelar hasta estas horas antes de comenzar. */
+export const HORAS_MIN_CANCELACION = 1
+
+/** Sesión gratis: sesiones asistidas necesarias... */
+export const SESIONES_PARA_SESION_GRATIS = 10
+
+/** ...y meses máximos en los que deben completarse. */
+export const MESES_VENTANA_SESION_GRATIS = 6
+
+/** Días, contados desde la 10.ª sesión, para canjear la sesión gratis. */
+export const DIAS_VIGENCIA_SESION_GRATIS = 7
+
+/** Rango máximo de días que se puede consultar en el calendario. */
+export const MAX_DIAS_AGENDA = 31
