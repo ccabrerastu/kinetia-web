@@ -36,6 +36,6 @@ export async function comprobante(req: Request, res: Response) {
   res.sendFile(ruta, { headers: { 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(nombreOriginal)}` } })
 }
 
-export async function pendientes(_req: Request, res: Response) {
-  res.json(await ventaService.pagosPendientes())
+export async function pendientes(req: Request, res: Response) {
+  res.json(await ventaService.pagosPendientes(idSchema.optional().parse(req.query.idPaciente)))
 }

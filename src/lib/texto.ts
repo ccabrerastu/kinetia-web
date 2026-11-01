@@ -1,8 +1,25 @@
 /** Deja solo los dígitos de un texto y lo corta al largo máximo. */
 export const soloDigitos = (texto: string, max: number) => texto.replace(/\D/g, '').slice(0, max)
 
+/** Deja un monto válido mientras se escribe: dígitos y un solo punto con hasta 2 decimales. */
+export function soloMonto(texto: string): string {
+  const [entero, ...resto] = texto.replace(',', '.').replace(/[^\d.]/g, '').split('.')
+  return resto.length > 0 ? `${entero}.${resto.join('').slice(0, 2)}` : entero
+}
+
 /** Fecha local de hoy como AAAA-MM-DD (formato de <input type="date">). */
 export const hoyISO = () => new Date().toLocaleDateString('en-CA')
+
+/** "AAAA-MM-DD" -> "DD/MM/AAAA". */
+export const formatearFecha = (iso: string) => iso.split('-').reverse().join('/')
+
+/** "08:00:00" -> "08:00". */
+export const formatearHora = (hora: string) => hora.slice(0, 5)
+
+const FORMATO_SOLES = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' })
+
+/** 450 -> "S/ 450.00". */
+export const formatearSoles = (monto: number) => FORMATO_SOLES.format(monto)
 
 /** "Ana María López" -> "AM" (para el avatar). */
 export const iniciales = (nombres: string, apellidos: string) =>

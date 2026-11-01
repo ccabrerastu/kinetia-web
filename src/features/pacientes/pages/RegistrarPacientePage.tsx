@@ -1,5 +1,6 @@
 import { Pagina } from '@/components/layout/Pagina'
 import { Tarjeta } from '@/components/ui/card'
+import { ConCatalogos } from '@/features/catalogos/components/ConCatalogos'
 import { PacienteForm } from '../components/PacienteForm'
 import { PacienteRegistrado } from '../components/PacienteRegistrado'
 import { usePacienteForm } from '../hooks/usePacienteForm'
@@ -16,7 +17,7 @@ export default function RegistrarPacientePage() {
         {formulario.registrado ? (
           <PacienteRegistrado paciente={formulario.registrado} alRegistrarOtro={formulario.reiniciar} />
         ) : (
-          <PacienteForm {...formulario} />
+          <ConCatalogos>{(catalogos) => <PacienteForm catalogos={catalogos} {...formulario} />}</ConCatalogos>
         )}
       </Tarjeta>
     </Pagina>

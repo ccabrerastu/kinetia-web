@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { ApiError } from '@/lib/api'
+import { erroresDeZod, erroresDelServidor, mostrarErrores } from '@/lib/formularios'
 import { soloDigitos } from '@/lib/texto'
 import { registrarPaciente } from '../pacientes.api'
 import { pacienteSchema, type PacienteFormValues } from '../schemas/paciente.schema'
@@ -18,7 +18,11 @@ const VALORES_INICIALES: PacienteFormValues = {
   idCanalCaptacion: '',
 }
 
-const CAMPOS = Object.keys(VALORES_INICIALES) as Campo[]
+/** Los campos del servidor se llaman igual que los del formulario. */
+const CAMPOS_SERVIDOR = Object.fromEntries(Object.keys(VALORES_INICIALES).map((campo) => [campo, campo])) as Record<
+  string,
+  Campo
+>
 
 /** Lo que se acepta al escribir en cada campo (el DNI y el teléfono solo admiten dígitos). */
 const LIMPIAR: Partial<Record<Campo, (valor: string) => string>> = {
@@ -46,37 +50,23 @@ export function usePacienteForm() {
 
     const validacion = pacienteSchema.safeParse(valores)
     if (!validacion.success) {
-      const campos = validacion.error.flatten().fieldErrors
-      setErrores(Object.fromEntries(CAMPOS.map((campo) => [campo, campos[campo]?.[0]])))
+      mostrarErrores(() => setErrores(erroresDeZod(validacion.error)))
       return
     }
 
     setEnviando(true)
     setErrorServidor(null)
     try {
-      const paciente = await registrarPaciente(validacion.data)
-      setRegistrado(paciente)
+      setRegistrado(await registrarPaciente(validacion.data))
     } catch (error) {
-      manejarError(error)
+      const { porCampo, general } = erroresDelServidor(error, CAMPOS_SERVIDOR, 'dni')
+      mostrarErrores(() => {
+        setErrores(porCampo)
+        setErrorServidor(general)
+      })
     } finally {
       setEnviando(false)
     }
-  }
-
-  /** Los errores que el servidor asocia a un campo se muestran bajo ese campo; el resto, en una alerta. */
-  const manejarError = (error: unknown) => {
-    if (!(error instanceof ApiError)) {
-      setErrorServidor('Ocurrió un error inesperado. Inténtalo de nuevo.')
-      return
-    }
-    const porCampo: Errores = {}
-    for (const { campo, mensaje } of error.detalles) {
-      if (CAMPOS.includes(campo as Campo)) porCampo[campo as Campo] ??= mensaje
-    }
-    if (error.status === 409) porCampo.dni = error.message
-
-    if (Object.keys(porCampo).length > 0) setErrores(porCampo)
-    else setErrorServidor(error.message)
   }
 
   const reiniciar = () => {

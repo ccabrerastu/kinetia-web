@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { ApiError } from '@/lib/api'
+import { erroresDeZod, mostrarErrores } from '@/lib/formularios'
 import { useAuth } from '../context/auth-context'
 import { loginSchema, type LoginValues } from '../schemas/login.schema'
 
@@ -25,8 +26,7 @@ export function useLoginForm() {
 
     const validacion = loginSchema.safeParse(valores)
     if (!validacion.success) {
-      const campos = validacion.error.flatten().fieldErrors
-      setErrores({ usuario: campos.usuario?.[0], password: campos.password?.[0] })
+      mostrarErrores(() => setErrores(erroresDeZod(validacion.error)))
       return
     }
 

@@ -1,11 +1,13 @@
-import { CalendarDays, IdCard, Phone, RefreshCw, User, UserRound } from 'lucide-react'
+import { CalendarDays, IdCard, Phone, User, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { Alerta } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { SegmentedField } from '@/components/ui/segmented-field'
 import { SelectField } from '@/components/ui/select-field'
-import { useCatalogos } from '@/features/catalogos/useCatalogos'
+import type { Catalogos } from '@/features/catalogos/types'
+import { CUADRICULA_FORMULARIO } from '@/lib/estilos'
+import { opcionesDe } from '@/lib/opciones'
 import { hoyISO } from '@/lib/texto'
 import type { usePacienteForm } from '../hooks/usePacienteForm'
 
@@ -17,23 +19,17 @@ const GENEROS = [
 
 type FormularioPaciente = ReturnType<typeof usePacienteForm>
 
-export function PacienteForm({ valores, errores, errorServidor, enviando, cambiar, enviar }: FormularioPaciente) {
-  const catalogos = useCatalogos()
-  const [hoy] = useState(hoyISO)
+interface PacienteFormProps extends FormularioPaciente {
+  catalogos: Catalogos
+}
 
-  const canales =
-    catalogos.estado === 'listo'
-      ? catalogos.catalogos.canalesCaptacion.map((canal) => ({
-          value: String(canal.idCanalCaptacion),
-          label: canal.nombre,
-        }))
-      : []
+export function PacienteForm({ catalogos, valores, errores, errorServidor, enviando, cambiar, enviar }: PacienteFormProps) {
+  const [hoy] = useState(hoyISO)
+  const canales = opcionesDe(catalogos.canalesCaptacion, (canal) => canal.idCanalCaptacion, (canal) => canal.nombre)
 
   return (
     <form onSubmit={enviar} noValidate className="space-y-6">
-      {errorServidor && <Alerta>{errorServidor}</Alerta>}
-
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className={CUADRICULA_FORMULARIO}>
         <FormField
           label="Nombres"
           name="nombres"
@@ -104,31 +100,17 @@ export function PacienteForm({ valores, errores, errorServidor, enviando, cambia
         />
       </div>
 
-      <div className="space-y-3">
-        <SelectField
-          label="¿Cómo se enteró del servicio?"
-          name="idCanalCaptacion"
-          opciones={canales}
-          placeholder={catalogos.estado === 'cargando' ? 'Cargando opciones…' : 'Selecciona una opción'}
-          value={valores.idCanalCaptacion}
-          onChange={(valor) => cambiar('idCanalCaptacion', valor)}
-          error={errores.idCanalCaptacion}
-          disabled={enviando || catalogos.estado !== 'listo'}
-        />
-        {catalogos.estado === 'error' && (
-          <Alerta>
-            <p>{catalogos.mensaje}</p>
-            <button
-              type="button"
-              onClick={catalogos.reintentar}
-              className="mt-1 inline-flex items-center gap-1.5 font-semibold underline underline-offset-2"
-            >
-              <RefreshCw className="size-3.5" aria-hidden />
-              Reintentar
-            </button>
-          </Alerta>
-        )}
-      </div>
+      <SelectField
+        label="¿Cómo se enteró del servicio?"
+        name="idCanalCaptacion"
+        opciones={canales}
+        value={valores.idCanalCaptacion}
+        onChange={(valor) => cambiar('idCanalCaptacion', valor)}
+        error={errores.idCanalCaptacion}
+        disabled={enviando}
+      />
+
+      {errorServidor && <Alerta>{errorServidor}</Alerta>}
 
       <Button type="submit" size="lg" className="w-full sm:w-auto sm:min-w-56" loading={enviando}>
         {enviando ? 'Registrando…' : 'Registrar paciente'}

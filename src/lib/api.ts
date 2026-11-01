@@ -49,8 +49,9 @@ async function leerJson(respuesta: Response): Promise<{ error?: string; detalles
 
 export async function apiFetch<T>(ruta: string, { method = 'GET', body }: Opciones = {}): Promise<T> {
   const token = sesion.obtenerToken()
+  const esFormulario = body instanceof FormData // archivos: el navegador arma solo el Content-Type
   const headers: Record<string, string> = {}
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (body !== undefined && !esFormulario) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
 
   let respuesta: Response
@@ -58,7 +59,7 @@ export async function apiFetch<T>(ruta: string, { method = 'GET', body }: Opcion
     respuesta = await fetch(`${API_URL}${ruta}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || esFormulario ? (body as FormData | undefined) : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(MENSAJE_SIN_SERVIDOR, 0)

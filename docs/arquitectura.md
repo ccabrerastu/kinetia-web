@@ -47,8 +47,12 @@ y el controller nunca escribe SQL: eso lo hace el service.
 | `app/navegacion.ts` | Lista de opciones del menú hamburguesa | `SidebarContent` |
 | `components/layout/` | Estructura con sesión iniciada: barra superior con botón hamburguesa (celular) o menú fijo (escritorio) | `App.tsx` |
 | `pages/` | Pantallas sueltas (por ahora `InicioPage`) | `App.tsx` |
-| `features/pacientes/` | Registro de paciente nuevo: formulario, validación, API y confirmación | `App.tsx` |
-| `features/catalogos/` | Pide una sola vez los combos (canales, paquetes, etc.) y los comparte | formularios |
+| `features/pacientes/` | Registro de paciente nuevo y el buscador de pacientes (`PacienteSelector`, reutilizable) | `App.tsx` |
+| `features/ventas/` | Registro de pagos: paquete, monto, comprobante, motivo y primera cita; también el segundo abono | `App.tsx` |
+| `features/citas/` | Horas con cupos libres (`SelectorHora`), que usará también el formulario de citas | `features/ventas` |
+| `features/catalogos/` | Pide una sola vez los combos (canales, paquetes, etc.); `ConCatalogos` muestra carga o error | formularios |
+| `lib/useConsulta.ts` | Hook único para pedir datos que cambian (búsquedas, cupos, pagos pendientes) | `features/*` |
+| `lib/formularios.ts` | Reparte los errores del servidor entre campos y lleva la vista al primer error | hooks de formularios |
 | `features/auth/` | Todo lo del login, junto en un solo lugar | `App.tsx` |
 | ↳ `pages/LoginPage.tsx` | Arma la pantalla: panel de marca + formulario | `App.tsx` |
 | ↳ `components/` | Piezas visuales del login (`LoginForm`, `BrandPanel`) | `LoginPage` |
@@ -58,7 +62,7 @@ y el controller nunca escribe SQL: eso lo hace el service.
 | ↳ `auth.api.ts` | Las llamadas HTTP del login (`/auth/login`, `/auth/me`) | `AuthProvider` |
 | ↳ `token-storage.ts` | Guarda y lee el token en el navegador | `AuthProvider`, `lib/api.ts` |
 | `lib/api.ts` | Cliente HTTP único: agrega el token y traduce los errores | todos los `*.api.ts` |
-| `components/ui/` | Botón, campos, etiquetas reutilizables | pantallas |
+| `components/ui/` | Piezas reutilizables: botón, campos, combo, archivo, alerta, tarjeta, sección | pantallas |
 | `components/brand/Logo.tsx` | El logo de Kinetia | pantallas |
 | `index.css` | Colores y tipografía de la marca | toda la app |
 

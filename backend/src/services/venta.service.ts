@@ -248,5 +248,20 @@ export async function obtenerComprobante(idVenta: number) {
   return { ruta: path.join(COMPROBANTES_DIR, venta.nombreAlojamiento), nombreOriginal: venta.nombreOriginal }
 }
 
-/** Pacientes que deben su segundo abono. */
-export const pagosPendientes = () => db.select('SELECT * FROM vwPagoPendiente ORDER BY fecha_venta')
+/**
+ * Pacientes que deben su segundo abono (opcionalmente, solo uno). Incluye el origen del precio, el convenio
+ * y el saldo (null si la venta no tiene tarifa fija) para poder registrar el segundo abono sin más datos.
+ */
+export function pagosPendientes(idPaciente?: number) {
+  const filtro = idPaciente === undefined ? '' : 'WHERE p.idPaciente = ?'
+  return db.select(
+    `SELECT p.*, v.idOrigenPrecio, v.idConvenio, v.precio_aplicado,
+            v.precio_aplicado - (SELECT COALESCE(SUM(x.monto_pagado), 0) FROM tbVenta x
+                                 WHERE x.idVenta = v.idVenta OR x.idVentaOrigen = v.idVenta) AS saldo
+     FROM vwPagoPendiente p
+     JOIN tbVenta v ON v.idVenta = p.idVenta
+     ${filtro}
+     ORDER BY p.fecha_venta`,
+    idPaciente === undefined ? [] : [idPaciente],
+  )
+}

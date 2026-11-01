@@ -4,6 +4,7 @@ import { AppLayout } from '@/components/layout/AppLayout'
 import { AuthProvider } from '@/features/auth/context/AuthProvider'
 import LoginPage from '@/features/auth/pages/LoginPage'
 import RegistrarPacientePage from '@/features/pacientes/pages/RegistrarPacientePage'
+import RegistrarPagoPage from '@/features/ventas/pages/RegistrarPagoPage'
 import InicioPage from '@/pages/InicioPage'
 import { RutaPrivada, RutaPublica } from './guards'
 
@@ -20,6 +21,7 @@ export default function App() {
             <Route element={<AppLayout />}>
               <Route path="/" element={<InicioPage />} />
               <Route path="/paciente/nuevo" element={<RegistrarPacientePage />} />
+              <Route path="/pago/nuevo" element={<RegistrarPagoPage />} />
             </Route>
           </Route>
 

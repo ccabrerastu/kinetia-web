@@ -29,8 +29,10 @@ export function SegmentedField({ legend, name, opciones, value, onChange, error,
       <div
         role="radiogroup"
         aria-labelledby={legendId}
+        aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
-        className="grid h-12 auto-cols-fr grid-flow-col gap-1.5 rounded-xl bg-brand-100 p-1"
+        tabIndex={-1}
+        className="grid h-12 auto-cols-fr grid-flow-col gap-1.5 rounded-xl bg-brand-100 p-1 outline-none"
       >
         {opciones.map((opcion) => (
           <label key={opcion.value} className="relative cursor-pointer">
