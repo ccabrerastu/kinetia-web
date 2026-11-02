@@ -59,6 +59,11 @@ export interface HorarioAtencion {
   capacidad: number
 }
 
+export interface Rol {
+  idRol: number
+  nombre: string
+}
+
 /** Todos los catálogos activos, tal como los entrega GET /api/catalogos. */
 export interface Catalogos {
   paquetes: Paquete[]
@@ -69,5 +74,6 @@ export interface Catalogos {
   mediosPago: MedioPago[]
   convenios: Convenio[]
   fisioterapeutas: Fisioterapeuta[]
+  roles: Rol[]
   horarios: HorarioAtencion[]
 }

@@ -1,11 +1,11 @@
-import { AlertCircle, Info } from 'lucide-react'
+import { AlertCircle, CircleCheck, Info } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 interface AlertaProps {
   children: ReactNode
-  /** `error` (rojo, se anuncia al instante) o `info` (azul, informativo). */
-  tono?: 'error' | 'info'
+  /** `error` (rojo, se anuncia al instante), `info` (azul, informativo) o `exito` (verde, algo salió bien). */
+  tono?: 'error' | 'info' | 'exito'
 }
 
 const TONOS = {
@@ -15,6 +15,7 @@ const TONOS = {
     role: 'alert',
   },
   info: { clases: 'border-brand-200 bg-brand-50 text-brand-800', icono: Info, role: 'status' },
+  exito: { clases: 'border-emerald-200 bg-emerald-50 text-emerald-800', icono: CircleCheck, role: 'status' },
 } as const
 
 /** Aviso destacado: de error o informativo. Se puede enfocar para llevar la vista hasta él. */

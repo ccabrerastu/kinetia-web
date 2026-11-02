@@ -17,5 +17,8 @@ export const MESES_VENTANA_SESION_GRATIS = 6
 /** Días, contados desde la 10.ª sesión, para canjear la sesión gratis. */
 export const DIAS_VIGENCIA_SESION_GRATIS = 7
 
+/** Qué tan costoso es calcular el hash de una contraseña (más alto = más seguro pero más lento). */
+export const COSTO_HASH_PASSWORD = 10
+
 /** Rango máximo de días que se puede consultar en el calendario. */
 export const MAX_DIAS_AGENDA = 31

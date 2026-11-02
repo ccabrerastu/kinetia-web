@@ -32,6 +32,16 @@ export const rutasSistema: Record<string, Objeto> = {
       responses: { 200: exito('Usuario', ref('Usuario')), ...errores(401, 404) },
     },
   },
+  '/api/auth/password': {
+    patch: {
+      tags: ['Sesión'],
+      summary: 'Cambiar mi contraseña',
+      description: 'Pide la contraseña actual. La sesión sigue abierta después de cambiarla.',
+      security: conSesion,
+      requestBody: cuerpoJson(ref('CambiarContrasena')),
+      responses: { 200: exito('Contraseña actualizada', { type: 'object', properties: { ok: { type: 'boolean', example: true } } }), ...errores(400, 401, 404) },
+    },
+  },
   '/api/catalogos': {
     get: {
       tags: ['Sistema'],

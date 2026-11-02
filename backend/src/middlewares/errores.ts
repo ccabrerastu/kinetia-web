@@ -16,7 +16,7 @@ export function noEncontrado(_req: Request, _res: Response, next: NextFunction) 
 
 export function manejarErrores(error: unknown, _req: Request, res: Response, _next: NextFunction) {
   if (error instanceof AppError) {
-    return res.status(error.status).json({ error: error.message })
+    return res.status(error.status).json({ error: error.message, ...(error.detalles && { detalles: error.detalles }) })
   }
   if (error instanceof ZodError) {
     const detalles = error.issues.map((problema) => ({

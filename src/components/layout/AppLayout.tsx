@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { Sheet } from '@/components/ui/sheet'
+import { useEsEscritorio } from '@/lib/useEsEscritorio'
 import { cn } from '@/lib/utils'
 import { CabeceraMenu } from './CabeceraMenu'
-import { SidebarContent } from './SidebarContent'
+import { MenuUsuario } from './MenuUsuario'
+import { PanelMenu } from './PanelMenu'
 
 const CLAVE_MENU_ESCRITORIO = 'kinetia.menu-escritorio'
-const PANTALLA_ESCRITORIO = '(min-width: 1024px)'
 
 /** Recuerda si dejaste el menú de escritorio oculto. Sin almacenamiento disponible, arranca abierto. */
 const leerMenuEscritorio = () => {
@@ -26,51 +27,56 @@ const guardarMenuEscritorio = (abierto: boolean) => {
 }
 
 /**
- * Estructura de las pantallas con sesión iniciada. El botón hamburguesa siempre está a mano:
- * - Celular y tableta: barra superior fija; el menú se abre como cajón.
- * - Escritorio (lg): menú fijo a la izquierda que se puede ocultar y volver a mostrar.
+ * Estructura de las pantallas con sesión iniciada. Arriba, una barra que nunca desaparece con el botón
+ * hamburguesa y el usuario. Debajo:
+ * - Laptop (lg): menú a la izquierda que se oculta y se muestra deslizándose.
+ * - Celular y tableta: el menú se abre como cajón.
  */
 export function AppLayout() {
+  const esEscritorio = useEsEscritorio()
   const [cajonAbierto, setCajonAbierto] = useState(false)
   const [menuEscritorio, setMenuEscritorio] = useState(leerMenuEscritorio)
+  const cerrarCajon = useCallback(() => setCajonAbierto(false), [])
 
-  const cambiarMenuEscritorio = (abierto: boolean) => {
-    setMenuEscritorio(abierto)
-    guardarMenuEscritorio(abierto)
-  }
-
-  /** El botón de la barra superior abre el menú que corresponda al tamaño de pantalla. */
-  const abrirMenu = () => {
-    if (window.matchMedia(PANTALLA_ESCRITORIO).matches) cambiarMenuEscritorio(true)
-    else setCajonAbierto(true)
+  const alternarMenu = () => {
+    if (!esEscritorio) return setCajonAbierto(true)
+    setMenuEscritorio(!menuEscritorio)
+    guardarMenuEscritorio(!menuEscritorio)
   }
 
   return (
-    <div className={cn('min-h-dvh', menuEscritorio && 'lg:grid lg:grid-cols-[17.5rem_1fr]')}>
-      {menuEscritorio && (
-        <aside className="sticky top-0 hidden h-dvh lg:block">
-          <SidebarContent alAlternarMenu={() => cambiarMenuEscritorio(false)} />
+    <div className="flex min-h-dvh flex-col">
+      <CabeceraMenu
+        abierto={esEscritorio ? menuEscritorio : cajonAbierto}
+        alAlternar={alternarMenu}
+        className="sticky top-0 z-30 bg-primary text-primary-foreground shadow-md shadow-brand-950/10"
+      >
+        <MenuUsuario />
+      </CabeceraMenu>
+
+      <div
+        className={cn(
+          'flex-1 lg:grid lg:transition-[grid-template-columns] lg:duration-300 lg:ease-out',
+          menuEscritorio ? 'lg:grid-cols-[17.5rem_1fr]' : 'lg:grid-cols-[0rem_1fr]',
+        )}
+      >
+        {/* Al ocultarse queda en 0 de ancho (se desliza) y `inert` evita que se pueda llegar a él con el teclado */}
+        <aside inert={!menuEscritorio} className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] overflow-hidden lg:block">
+          <div className="h-full w-[17.5rem]">
+            <PanelMenu />
+          </div>
         </aside>
-      )}
 
-      <div className="flex min-w-0 flex-col">
-        {/* En escritorio solo aparece cuando el menú está oculto, para poder volver a abrirlo */}
-        <CabeceraMenu
-          abierto={false}
-          alAlternar={abrirMenu}
-          className={cn(
-            'sticky top-0 z-30 bg-primary text-primary-foreground shadow-md shadow-brand-950/10',
-            menuEscritorio && 'lg:hidden',
-          )}
-        />
-
-        <main className="flex-1">
+        <main className="min-w-0">
           <Outlet />
         </main>
       </div>
 
       <Sheet open={cajonAbierto} onOpenChange={setCajonAbierto} titulo="Menú principal">
-        <SidebarContent alAlternarMenu={() => setCajonAbierto(false)} alNavegar={() => setCajonAbierto(false)} />
+        <PanelMenu
+          cabecera={<CabeceraMenu abierto alAlternar={cerrarCajon} alNavegar={cerrarCajon} />}
+          alNavegar={cerrarCajon}
+        />
       </Sheet>
     </div>
   )

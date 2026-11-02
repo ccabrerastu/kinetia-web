@@ -1,9 +1,9 @@
 import bcrypt from 'bcryptjs'
 import { db, type ResultadoEscritura } from '../config/db'
+import { COSTO_HASH_PASSWORD } from '../config/negocio'
 import { AppError } from '../errors/AppError'
 import type { CrearUsuarioDto } from '../schemas/usuario.schema'
 
-const COSTO_HASH = 10
 
 export function listar() {
   return db.select(
@@ -21,7 +21,7 @@ export async function crear({ password, ...datos }: CrearUsuarioDto) {
   if (existente.length > 0) throw AppError.conflict('Ya existe un usuario con ese nombre de usuario')
 
   const { insertId } = await db.query<ResultadoEscritura>('INSERT INTO tbUsuario SET ?', [
-    { ...datos, password_hash: await bcrypt.hash(password, COSTO_HASH) },
+    { ...datos, password_hash: await bcrypt.hash(password, COSTO_HASH_PASSWORD) },
   ])
 
   return db.exigir(

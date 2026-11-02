@@ -1,3 +1,5 @@
+import { capitalizar } from './texto'
+
 /**
  * Cálculos con fechas "AAAA-MM-DD". Se hacen siempre en UTC para que la zona horaria
  * o el horario de verano nunca muevan un día.
@@ -25,8 +27,6 @@ const NOMBRE_CORTO = formato({ weekday: 'short' })
 const NOMBRE_LARGO = formato({ weekday: 'long' })
 const DIA_Y_MES = formato({ day: 'numeric', month: 'long' })
 const FECHA_COMPLETA = formato({ day: 'numeric', month: 'long', year: 'numeric' })
-
-const capitalizar = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1)
 
 /** "Lun", "Mar"... */
 export const nombreCortoDia = (iso: string) => capitalizar(NOMBRE_CORTO.format(aFecha(iso)).replace('.', ''))

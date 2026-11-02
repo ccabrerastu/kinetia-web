@@ -27,6 +27,12 @@ const FORMATO_SOLES = new Intl.NumberFormat('es-PE', { style: 'currency', curren
 /** 450 -> "S/ 450.00". */
 export const formatearSoles = (monto: number) => FORMATO_SOLES.format(monto)
 
+/** "administrador" -> "Administrador". */
+export const capitalizar = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1)
+
+/** "Ana María López" -> "Ana". */
+export const primerNombre = (nombreCompleto: string) => nombreCompleto.trim().split(/\s+/)[0] ?? ''
+
 /** "Ana María López" -> "AM" (para el avatar). */
 export const iniciales = (nombres: string, apellidos: string) =>
   `${nombres.trim()[0] ?? ''}${apellidos.trim()[0] ?? ''}`.toUpperCase()

@@ -6,5 +6,6 @@ const router = Router()
 
 router.post('/login', auth.login)
 router.get('/me', autenticar, auth.perfil)
+router.patch('/password', autenticar, auth.cambiarContrasena)
 
 export default router

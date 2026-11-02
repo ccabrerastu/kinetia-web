@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { ACCESOS_INICIO } from '@/app/navegacion'
+import { ACCESOS_INICIO, visiblesPara } from '@/app/navegacion'
 import { Pagina } from '@/components/layout/Pagina'
 import { useAuth } from '@/features/auth/context/auth-context'
 import { ANILLO_FOCO_OSCURO } from '@/lib/estilos'
@@ -14,7 +14,7 @@ export default function InicioPage() {
   return (
     <Pagina titulo={`Hola, ${sesion.usuario.nombres}`} descripcion="¿Qué quieres hacer hoy?">
       <ul className="grid gap-4 sm:grid-cols-2">
-        {ACCESOS_INICIO.map(({ ruta, etiqueta, descripcion, icono: Icono }) => (
+        {visiblesPara(ACCESOS_INICIO, sesion.usuario.rol).map(({ ruta, etiqueta, descripcion, icono: Icono }) => (
           <li key={ruta}>
             <Link
               to={ruta}

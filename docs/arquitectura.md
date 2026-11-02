@@ -45,7 +45,9 @@ y el controller nunca escribe SQL: eso lo hace el service.
 | `app/App.tsx` | Define las rutas (`/login`, `/`) | `main.tsx` |
 | `app/guards.tsx` | Porteros: `RutaPrivada` (exige sesión) y `RutaPublica` (login) | `App.tsx` |
 | `app/navegacion.ts` | Lista de opciones del menú hamburguesa | `SidebarContent` |
-| `components/layout/` | Estructura con sesión iniciada: barra superior con botón hamburguesa (celular) o menú fijo (escritorio) | `App.tsx` |
+| `components/layout/` | Estructura con sesión iniciada: barra superior fija (botón hamburguesa, logo y menú del usuario) y debajo el menú lateral (laptop, se desliza al ocultarse) o el cajón (celular) | `App.tsx` |
+| `features/usuarios/` | Registrar usuario (solo admin, solo alta): formulario, validación, API y pantalla de confirmación. Ruta `/usuario/nuevo` protegida por `RutaAdmin`; los roles salen de `tbRol` vía `/api/catalogos` | `features/catalogos`, `lib/validaciones` |
+| `features/cuenta/` | Cambiar la contraseña del usuario: ventana, validación y API. Se abre desde el menú del usuario de la barra superior | `components/layout` |
 | `pages/` | Pantallas sueltas (por ahora `InicioPage`) | `App.tsx` |
 | `features/pacientes/` | Registro de paciente nuevo y el buscador de pacientes (`PacienteSelector`, reutilizable) | `App.tsx` |
 | `features/ventas/` | Pagos: la lista de segundos abonos pendientes (`/pago`) y el formulario de nuevo pago (`/pago/nuevo`) con paquete, monto, comprobante, motivo y primera cita | `App.tsx` |

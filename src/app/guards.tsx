@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { PantallaCarga } from '@/components/PantallaCarga'
 import { useAuth } from '@/features/auth/context/auth-context'
+import { ROL_ADMIN } from '@/features/auth/roles'
 
 interface EstadoNavegacion {
   from?: { pathname: string; search?: string }
@@ -23,5 +24,13 @@ export function RutaPublica() {
 
   if (sesion.estado === 'cargando') return <PantallaCarga />
   if (sesion.estado === 'autenticado') return <Navigate to={origen ? `${origen.pathname}${origen.search ?? ''}` : '/'} replace />
+  return <Outlet />
+}
+
+/** Pantallas solo para administradores: a quien no lo es se le devuelve al inicio. Va dentro de `RutaPrivada`. */
+export function RutaAdmin() {
+  const { sesion } = useAuth()
+
+  if (sesion.estado !== 'autenticado' || sesion.usuario.rol !== ROL_ADMIN) return <Navigate to="/" replace />
   return <Outlet />
 }

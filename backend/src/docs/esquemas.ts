@@ -31,6 +31,14 @@ export const esquemas: Record<string, Objeto> = {
     type: 'object',
     properties: { token: texto('eyJhbGciOi...'), usuario: ref('Usuario') },
   },
+  CambiarContrasena: {
+    type: 'object',
+    required: ['contrasenaActual', 'contrasenaNueva'],
+    properties: {
+      contrasenaActual: texto('la que usas hoy'),
+      contrasenaNueva: { type: 'string', minLength: 8, maxLength: 100, description: 'Al menos 8 caracteres y distinta de la actual.', example: 'MiClaveNueva2026' },
+    },
+  },
   CrearUsuario: {
     type: 'object',
     required: ['nombres', 'apellidos', 'usuario', 'password', 'idRol'],

@@ -5,11 +5,12 @@ import AgendaPage from '@/features/agenda/pages/AgendaPage'
 import AgendarCitaPage from '@/features/citas/pages/AgendarCitaPage'
 import { AuthProvider } from '@/features/auth/context/AuthProvider'
 import LoginPage from '@/features/auth/pages/LoginPage'
+import RegistrarUsuarioPage from '@/features/usuarios/pages/RegistrarUsuarioPage'
 import RegistrarPacientePage from '@/features/pacientes/pages/RegistrarPacientePage'
 import PagosPage from '@/features/ventas/pages/PagosPage'
 import RegistrarPagoPage from '@/features/ventas/pages/RegistrarPagoPage'
 import InicioPage from '@/pages/InicioPage'
-import { RutaPrivada, RutaPublica } from './guards'
+import { RutaAdmin, RutaPrivada, RutaPublica } from './guards'
 
 export default function App() {
   return (
@@ -28,6 +29,10 @@ export default function App() {
               <Route path="/cita/nueva" element={<AgendarCitaPage />} />
               <Route path="/pago" element={<PagosPage />} />
               <Route path="/pago/nuevo" element={<RegistrarPagoPage />} />
+
+              <Route element={<RutaAdmin />}>
+                <Route path="/usuario/nuevo" element={<RegistrarUsuarioPage />} />
+              </Route>
             </Route>
           </Route>
 

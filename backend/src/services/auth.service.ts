@@ -1,9 +1,10 @@
 import bcrypt from 'bcryptjs'
 import jwt, { type SignOptions } from 'jsonwebtoken'
 import { db } from '../config/db'
+import { COSTO_HASH_PASSWORD } from '../config/negocio'
 import { env } from '../config/env'
 import { AppError } from '../errors/AppError'
-import type { LoginDto } from '../schemas/auth.schema'
+import type { CambiarContrasenaDto, LoginDto } from '../schemas/auth.schema'
 
 interface UsuarioConClave {
   idUsuario: number
@@ -43,4 +44,21 @@ export async function obtenerPerfil(idUsuario: number): Promise<PerfilUsuario> {
     'El usuario ya no existe o fue desactivado',
   )
   return aPerfil(registro)
+}
+
+/** Cambia la contraseña de quien tiene la sesión abierta, pidiendo antes la actual. */
+export async function cambiarContrasena(idUsuario: number, { contrasenaActual, contrasenaNueva }: CambiarContrasenaDto) {
+  const usuario = await db.exigir<{ passwordHash: string }>(
+    'SELECT password_hash FROM tbUsuario WHERE idUsuario = ? AND activo = 1',
+    [idUsuario],
+    'El usuario ya no existe o fue desactivado',
+  )
+  // Error 400 y no 401: un 401 con sesión abierta significa "sesión vencida" y cerraría la sesión
+  if (!(await bcrypt.compare(contrasenaActual, usuario.passwordHash))) {
+    throw AppError.campoInvalido('contrasenaActual', 'La contraseña actual es incorrecta')
+  }
+  await db.query('UPDATE tbUsuario SET password_hash = ? WHERE idUsuario = ?', [
+    await bcrypt.hash(contrasenaNueva, COSTO_HASH_PASSWORD),
+    idUsuario,
+  ])
 }
