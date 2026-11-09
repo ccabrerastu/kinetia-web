@@ -34,6 +34,12 @@ export const nombreCortoDia = (iso: string) => capitalizar(NOMBRE_CORTO.format(a
 /** "lunes", "martes"... */
 export const nombreLargoDia = (iso: string) => NOMBRE_LARGO.format(aFecha(iso))
 
+/** Posición del día en la semana: 1 = lunes ... 7 = domingo. */
+export const diaDeSemana = (iso: string) => ((aFecha(iso).getUTCDay() + 6) % 7) + 1
+
+/** "Domingo 8 de noviembre de 2026" */
+export const fechaLarga = (iso: string) => capitalizar(`${nombreLargoDia(iso)} ${FECHA_COMPLETA.format(aFecha(iso))}`)
+
 /** 2026-11-05 -> 5 */
 export const numeroDia = (iso: string) => aFecha(iso).getUTCDate()
 

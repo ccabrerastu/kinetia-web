@@ -1,5 +1,15 @@
 import { apiFetch } from '@/lib/api'
-import type { CitaAgendada, CitaDeAgenda, Cupo, SesionGratis, SesionPaquete, SolicitudCita } from './types'
+import type {
+  Asistencia,
+  AsistenciaMarcada,
+  CitaAgendada,
+  CitaDeAgenda,
+  Cupo,
+  SesionGratis,
+  SesionPaquete,
+  SolicitudCancelacion,
+  SolicitudCita,
+} from './types'
 
 export const obtenerCupos = (fecha: string) => apiFetch<Cupo[]>(`/citas/cupos?fecha=${fecha}`)
 
@@ -17,3 +27,9 @@ export const obtenerAgenda = (desde: string, hasta: string) =>
 
 export const agendarCita = (solicitud: SolicitudCita) =>
   apiFetch<CitaAgendada>('/citas', { method: 'POST', body: solicitud })
+
+export const cancelarCita = (idCita: number, solicitud: SolicitudCancelacion) =>
+  apiFetch<{ idCita: number }>(`/citas/${idCita}/cancelar`, { method: 'POST', body: solicitud })
+
+export const marcarAsistencia = (idCita: number, estado: Asistencia) =>
+  apiFetch<AsistenciaMarcada>(`/citas/${idCita}/asistencia`, { method: 'PATCH', body: { estado } })

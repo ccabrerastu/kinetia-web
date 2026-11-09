@@ -48,14 +48,14 @@ y el controller nunca escribe SQL: eso lo hace el service.
 | `components/layout/` | Estructura con sesión iniciada: barra superior fija (botón hamburguesa, logo y menú del usuario) y debajo el menú lateral (laptop, se desliza al ocultarse) o el cajón (celular) | `App.tsx` |
 | `features/usuarios/` | Registrar usuario (solo admin, solo alta): formulario, validación, API y pantalla de confirmación. Ruta `/usuario/nuevo` protegida por `RutaAdmin`; los roles salen de `tbRol` vía `/api/catalogos` | `features/catalogos`, `lib/validaciones` |
 | `features/cuenta/` | Cambiar la contraseña del usuario: ventana, validación y API. Se abre desde el menú del usuario de la barra superior | `components/layout` |
-| `pages/` | Pantallas sueltas (por ahora `InicioPage`) | `App.tsx` |
+| `pages/` | Pantallas sueltas (por ahora `InicioPage`: citas de hoy por hora y accesos rápidos) | `App.tsx` |
 | `features/pacientes/` | Registro de paciente nuevo y el buscador de pacientes (`PacienteSelector`, reutilizable) | `App.tsx` |
 | `features/ventas/` | Pagos: la lista de segundos abonos pendientes (`/pago`) y el formulario de nuevo pago (`/pago/nuevo`) con paquete, monto, comprobante, motivo y primera cita | `App.tsx` |
-| `features/agenda/` | Calendario de la semana (`/agenda`, lunes a sábado) con las citas: semana completa en laptop, un día a la vez en celular, y flechas para cambiar de semana | `App.tsx` |
+| `features/agenda/` | Calendario de la semana (`/agenda`, lunes a sábado) con las citas: semana completa en laptop, un día a la vez en celular, y flechas para cambiar de semana. También da `AgendaDeHoy` (citas de hoy por hora) a la pantalla de inicio | `App.tsx` |
 | `features/citas/` | Formulario para agendar citas (`/cita/nueva`): qué sesión usa el paciente, quién atiende, fecha y hora. `SeleccionHorario` y `SelectorHora` también los usa el formulario de pagos | `App.tsx`, `features/ventas` |
 | `features/catalogos/` | Pide una sola vez los combos (canales, paquetes, etc.); `ConCatalogos` muestra carga o error | formularios |
 | `lib/useConsulta.ts` | Hook único para pedir datos que cambian (búsquedas, cupos, pagos pendientes) | `features/*` |
-| `lib/fechas.ts` | Cálculos de fechas (sumar días, lunes de la semana, nombres de días) sin sorpresas de zona horaria | `features/agenda` |
+| `lib/fechas.ts` | Cálculos de fechas (sumar días, lunes de la semana, día de la semana, fecha larga, nombres de días) sin sorpresas de zona horaria | `features/agenda` |
 | `lib/formularios.ts` | Reparte los errores del servidor entre campos y lleva la vista al primer error | hooks de formularios |
 | `features/auth/` | Todo lo del login, junto en un solo lugar | `App.tsx` |
 | ↳ `pages/LoginPage.tsx` | Arma la pantalla: panel de marca + formulario | `App.tsx` |

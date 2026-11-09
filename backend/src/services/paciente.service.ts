@@ -44,7 +44,6 @@ export function obtenerPorId(idPaciente: number) {
   return db.exigir(`SELECT ${COLUMNAS} ${DESDE} WHERE p.idPaciente = ?`, [idPaciente], 'Paciente no encontrado')
 }
 
-/** Busca por nombre, apellido o DNI (cada palabra puede estar en cualquiera de ellos). */
 export function buscar({ buscar: texto, limit }: BuscarPacientesDto) {
   const filtro = filtroBusqueda(texto, ["CONCAT(p.nombres, ' ', p.apellidos)", 'p.dni'])
   return db.select(`SELECT ${COLUMNAS} ${DESDE} WHERE ${filtro.sql} ORDER BY p.apellidos, p.nombres LIMIT ?`, [

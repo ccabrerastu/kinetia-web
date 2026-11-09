@@ -2,9 +2,7 @@ import { Gift } from 'lucide-react'
 import type { CitaDeAgenda } from '@/features/citas/types'
 import { primerNombre } from '@/lib/texto'
 import { cn } from '@/lib/utils'
-import { ESTILO_ESTADO, ETIQUETA_ESTADO } from '../estados'
-
-const etiquetaSesion = (cita: CitaDeAgenda) => (cita.esSesionGratis ? 'Gratis' : `Sesión ${cita.numeroSesion}/${cita.sesionesTotal}`)
+import { ESTILO_ESTADO, ETIQUETA_ESTADO, etiquetaSesion } from '../estados'
 
 function ItemCita({ cita }: { cita: CitaDeAgenda }) {
   const sesion = etiquetaSesion(cita)

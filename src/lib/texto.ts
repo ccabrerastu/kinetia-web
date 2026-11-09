@@ -16,6 +16,9 @@ export function enteroPositivo(texto: string | null): number | null {
 /** Fecha local de hoy como AAAA-MM-DD (formato de <input type="date">). */
 export const hoyISO = () => new Date().toLocaleDateString('en-CA')
 
+/** Hora actual como "HH:MM". */
+export const horaActual = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+
 /** "AAAA-MM-DD" -> "DD/MM/AAAA". */
 export const formatearFecha = (iso: string) => iso.split('-').reverse().join('/')
 

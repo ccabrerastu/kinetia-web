@@ -48,6 +48,24 @@ export interface CitaDeAgenda extends CitaAgendada {
   diaSemana: number
   estado: 'programada' | 'asistio' | 'no_asistio'
   telefono: string
+  /** 1 si aún falta más de 1 hora para la cita (el servidor es quien lo calcula). */
+  puedeCancelar: number
+}
+
+/** Si el paciente vino o no a su cita. */
+export type Asistencia = 'asistio' | 'no_asistio'
+
+/** Lo que responde PATCH /api/citas/:id/asistencia. */
+export interface AsistenciaMarcada {
+  idCita: number
+  estado: Asistencia
+  sesionGratisGanada: boolean
+}
+
+/** Datos que recibe POST /api/citas/:id/cancelar. */
+export interface SolicitudCancelacion {
+  idMotivoCancelacion: number
+  observacion?: string
 }
 
 /** Datos que recibe POST /api/citas: el paquete (`idVenta`) o la sesión gratis, nunca ambos. */
