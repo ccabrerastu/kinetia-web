@@ -13,10 +13,11 @@ export function useAgenda() {
   const [hoy] = useState(hoyISO)
   const semanaDeHoy = semanaInicial(hoy)
   const [lunes, setLunes] = useState(semanaDeHoy)
+  const [version, setVersion] = useState(0)
   const [indiceDia, setIndiceDia] = useState(() => indiceDeHoy(hoy, semanaDeHoy))
 
   const dias = diasDeLaSemana(lunes)
-  const citas = useConsulta({ desde: lunes, hasta: dias[dias.length - 1].fecha }, ({ desde, hasta }) =>
+  const citas = useConsulta({ desde: lunes, hasta: dias[dias.length - 1].fecha, version }, ({ desde, hasta }) =>
     obtenerAgenda(desde, hasta),
   )
 
@@ -28,6 +29,7 @@ export function useAgenda() {
     citas,
     esSemanaDeHoy: lunes === semanaDeHoy,
     elegirDia: setIndiceDia,
+    recargar: () => setVersion((actual) => actual + 1),
     semanaAnterior: () => setLunes((actual) => sumarDias(actual, -7)),
     semanaSiguiente: () => setLunes((actual) => sumarDias(actual, 7)),
     irAHoy: () => {

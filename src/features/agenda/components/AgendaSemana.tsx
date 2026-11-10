@@ -1,4 +1,5 @@
 import type { HorarioAtencion } from '@/features/catalogos/types'
+import type { CitaDeAgenda } from '@/features/citas/types'
 import { nombreCortoDia, nombreLargoDia, numeroDia } from '@/lib/fechas'
 import { cn } from '@/lib/utils'
 import { capacidadDe, citasDe, type CitasPorCelda, type DiaDeAgenda } from '../agrupar'
@@ -10,10 +11,11 @@ interface AgendaSemanaProps {
   horarios: HorarioAtencion[]
   citas: CitasPorCelda
   hoy: string
+  alElegirCita: (cita: CitaDeAgenda) => void
 }
 
 /** Calendario de la semana completa (lunes a sábado). Se usa en pantallas grandes. */
-export function AgendaSemana({ dias, horas, horarios, citas, hoy }: AgendaSemanaProps) {
+export function AgendaSemana({ dias, horas, horarios, citas, hoy, alElegirCita }: AgendaSemanaProps) {
   return (
     <div className="hidden overflow-hidden rounded-2xl border border-border bg-background lg:block">
       <table className="w-full table-fixed border-collapse" aria-label="Agenda de la semana">
@@ -49,7 +51,7 @@ export function AgendaSemana({ dias, horas, horarios, citas, hoy }: AgendaSemana
                     aria-label={`${nombreLargoDia(fecha)} ${numeroDia(fecha)}, ${hora}`}
                     className={cn('border-t border-l border-border p-1.5 align-top', capacidad === null && 'bg-muted/60')}
                   >
-                    {capacidad !== null && <ListaCitas citas={citasDe(citas, fecha, hora)} capacidad={capacidad} />}
+                    {capacidad !== null && <ListaCitas citas={citasDe(citas, fecha, hora)} capacidad={capacidad} alElegir={alElegirCita} />}
                   </td>
                 )
               })}

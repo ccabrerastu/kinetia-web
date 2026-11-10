@@ -1,29 +1,40 @@
-import { Check, X } from 'lucide-react'
+import { CalendarClock, Check, X } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import type { MotivoCancelacion } from '@/features/catalogos/types'
+import type { Catalogos } from '@/features/catalogos/types'
 import { marcarAsistencia } from '@/features/citas/citas.api'
 import type { Asistencia, CitaDeAgenda } from '@/features/citas/types'
 import { ApiError } from '@/lib/api'
-import { formatearHora } from '@/lib/texto'
+import { formatearHora, horaActual, hoyISO } from '@/lib/texto'
 import { CancelarCitaDialogo } from './CancelarCitaDialogo'
+import { ReprogramarCitaDialogo } from './ReprogramarCitaDialogo'
 
 interface AccionesCitaProps {
   cita: CitaDeAgenda
-  /** Hora actual "HH:MM": solo después de la hora de la cita se puede marcar la asistencia. */
-  ahora: string
-  motivos: MotivoCancelacion[]
-  /** Se llama tras cancelar o marcar asistencia; `aviso` trae un mensaje para mostrar (ej. sesión gratis ganada). */
+  catalogos: Catalogos
+  /** Se llama tras cambiar la cita; `aviso` trae un mensaje para mostrar (ej. sesión gratis ganada). */
   alCambiar: (aviso?: string) => void
 }
 
-/** Lo que se puede hacer con una cita programada: cancelarla antes de tiempo, o marcar si vino después de la hora. */
-export function AccionesCita({ cita, ahora, motivos, alCambiar }: AccionesCitaProps) {
-  const [cancelando, setCancelando] = useState(false)
+/** "AAAA-MM-DD HH:MM" se compara como texto: solo después de la hora de la cita se puede marcar la asistencia. */
+const yaEsHora = ({ fecha, hora }: CitaDeAgenda) => `${fecha} ${formatearHora(hora)}` <= `${hoyISO()} ${horaActual()}`
+
+type Ventana = 'cancelar' | 'reprogramar'
+
+/**
+ * Lo que se puede hacer con una cita programada: reprogramarla o cancelarla (hasta 1 hora antes),
+ * o marcar si el paciente vino (después de la hora).
+ */
+export function AccionesCita({ cita, catalogos, alCambiar }: AccionesCitaProps) {
+  const [ventana, setVentana] = useState<Ventana | null>(null)
   const [marcando, setMarcando] = useState<Asistencia | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   if (cita.estado !== 'programada') return null
+
+  const cerrarVentana = (abierta: boolean) => {
+    if (!abierta) setVentana(null)
+  }
 
   const marcar = async (estado: Asistencia) => {
     setMarcando(estado)
@@ -39,23 +50,34 @@ export function AccionesCita({ cita, ahora, motivos, alCambiar }: AccionesCitaPr
 
   if (cita.puedeCancelar) {
     return (
-      <div className="mt-3">
-        <Button size="sm" variant="outline" onClick={() => setCancelando(true)}>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button size="sm" variant="outline" onClick={() => setVentana('reprogramar')}>
+          <CalendarClock className="size-4" aria-hidden />
+          Reprogramar
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => setVentana('cancelar')}>
           <X className="size-4" aria-hidden />
           Cancelar
         </Button>
+        <ReprogramarCitaDialogo
+          cita={cita}
+          catalogos={catalogos}
+          open={ventana === 'reprogramar'}
+          onOpenChange={cerrarVentana}
+          alReprogramar={() => alCambiar()}
+        />
         <CancelarCitaDialogo
           cita={cita}
-          motivos={motivos}
-          open={cancelando}
-          onOpenChange={setCancelando}
+          motivos={catalogos.motivosCancelacion}
+          open={ventana === 'cancelar'}
+          onOpenChange={cerrarVentana}
           alCancelar={() => alCambiar()}
         />
       </div>
     )
   }
 
-  if (formatearHora(cita.hora) > ahora) return null // falta menos de 1 hora: ya no se cancela y aún no se marca
+  if (!yaEsHora(cita)) return null // falta menos de 1 hora: ya no se cambia y aún no se marca
 
   return (
     <div className="mt-3 space-y-2">

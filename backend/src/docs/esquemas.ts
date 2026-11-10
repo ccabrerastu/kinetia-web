@@ -4,7 +4,17 @@ const texto = (ejemplo: string): Objeto => ({ type: 'string', example: ejemplo }
 const numero = (ejemplo: number): Objeto => ({ type: 'number', example: ejemplo })
 const marca = (descripcion: string): Objeto => ({ type: 'integer', enum: [0, 1], description: descripcion })
 
-/** Estructuras de datos que las rutas reciben y devuelven (las claves van en camelCase, como las entrega la API). */
+const propiedadesHorario: Objeto = {
+  idFisioterapeuta: id,
+  fecha,
+  hora: { type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$', example: '09:00' },
+}
+const horarioCita: Objeto = {
+  type: 'object',
+  required: ['idFisioterapeuta', 'fecha', 'hora'],
+  properties: propiedadesHorario,
+}
+
 export const esquemas: Record<string, Objeto> = {
   Error: {
     type: 'object',
@@ -141,16 +151,15 @@ export const esquemas: Record<string, Objeto> = {
     },
   },
 
+  ReprogramarCita: horarioCita,
   AgendarCita: {
     type: 'object',
     required: ['idFisioterapeuta', 'fecha', 'hora'],
     description: 'Indica de dónde sale la sesión: `idVenta` (paquete) o `idSesionGratis`, pero no ambos.',
     properties: {
+      ...propiedadesHorario,
       idVenta: { ...id, description: 'Venta del paquete (la primera, no el segundo abono).' },
       idSesionGratis: id,
-      idFisioterapeuta: id,
-      fecha,
-      hora: { type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$', example: '09:00' },
       idCitaOrigen: { ...id, description: 'Si reprograma una cita cancelada.' },
     },
   },

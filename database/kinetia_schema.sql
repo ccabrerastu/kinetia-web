@@ -58,6 +58,7 @@ CREATE TABLE tbCanalCaptacion (
 CREATE TABLE tbMotivoCancelacion (
   idMotivoCancelacion  INT UNSIGNED NOT NULL AUTO_INCREMENT,
   nombre               VARCHAR(100) NOT NULL,
+  es_reprogramacion    TINYINT(1)   NOT NULL DEFAULT 0,  -- si 1, solo lo usa el sistema al reprogramar (no sale en la lista de cancelar)
   activo               TINYINT(1)   NOT NULL DEFAULT 1,
   PRIMARY KEY (idMotivoCancelacion),
   UNIQUE KEY uq_tbMotivoCancelacion_nombre (nombre)
@@ -228,12 +229,15 @@ CREATE TABLE tbCita (
   fecha                DATE NOT NULL,
   hora                 TIME NOT NULL,               -- inicio del bloque horario
   -- 'cancelada' (a tiempo, hasta 1 h antes) NO descuenta sesión y se puede reprogramar.
+  -- Reprogramar = cancelar con el motivo de es_reprogramacion = 1 y crear otra cita con idCitaOrigen
+  -- apuntando a la cancelada; así queda el rastro completo para el historial del paciente.
   -- 'no_asistio' (no vino o no canceló a tiempo) SÍ descuenta sesión.
   estado               ENUM('programada','asistio','no_asistio','cancelada') NOT NULL DEFAULT 'programada',
   idCitaOrigen         INT UNSIGNED NULL,           -- si es una reprogramación: la cita cancelada de la que viene
   idMotivoCancelacion  INT UNSIGNED NULL,           -- solo si estado = 'cancelada'
   cancelacion_obs      VARCHAR(255) NULL,
   cancelado_en         DATETIME NULL,
+  idUsuarioCancelacion INT UNSIGNED NULL,           -- quién la canceló o reprogramó
   idUsuarioRegistro    INT UNSIGNED NOT NULL,
   creado_en            TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (idCita),
@@ -246,6 +250,7 @@ CREATE TABLE tbCita (
   CONSTRAINT fk_tbCita_usuario FOREIGN KEY (idUsuarioRegistro)   REFERENCES tbUsuario (idUsuario),
   CONSTRAINT fk_tbCita_origen  FOREIGN KEY (idCitaOrigen)        REFERENCES tbCita (idCita),
   CONSTRAINT fk_tbCita_motivo  FOREIGN KEY (idMotivoCancelacion) REFERENCES tbMotivoCancelacion (idMotivoCancelacion),
+  CONSTRAINT fk_tbCita_usuario_cancelo FOREIGN KEY (idUsuarioCancelacion) REFERENCES tbUsuario (idUsuario),
   CONSTRAINT ck_tbCita_cancelacion CHECK (estado <> 'cancelada' OR idMotivoCancelacion IS NOT NULL),
   CONSTRAINT ck_tbCita_fuente CHECK ((idVenta IS NULL) <> (idSesionGratis IS NULL))
 ) ENGINE=InnoDB;
@@ -347,6 +352,30 @@ LEFT JOIN tbVenta v ON v.idVenta = c.idVenta
 LEFT JOIN tbPaquete pq ON pq.idPaquete = v.idPaquete
 WHERE c.estado <> 'cancelada';
 
+-- Historial de citas por paciente (para exportarlo): TODAS las citas, incluidas las canceladas y
+-- las reprogramadas. Una reprogramación aparece como dos filas: la cancelada (con reprogramada_a_*)
+-- y la nueva (con reprogramada_de_*). Se filtra por idPaciente y se ordena por fecha, hora.
+CREATE VIEW vwHistorialCita AS
+SELECT c.idCita, p.idPaciente, p.codigo AS codigo_paciente, CONCAT(p.nombres, ' ', p.apellidos) AS paciente,
+       c.fecha, c.hora, c.estado, c.numero_sesion, v.codigo AS codigo_venta,
+       COALESCE(pq.nombre, 'Sesión gratis') AS paquete,
+       CONCAT(f.nombres, ' ', COALESCE(f.apellidos, '')) AS fisioterapeuta,
+       m.nombre AS motivo_cancelacion, m.es_reprogramacion, c.cancelacion_obs, c.cancelado_en,
+       CONCAT(uc.nombres, ' ', uc.apellidos) AS cancelado_por,
+       c.idCitaOrigen, o.fecha AS reprogramada_de_fecha, o.hora AS reprogramada_de_hora,
+       n.idCita AS idCitaNueva, n.fecha AS reprogramada_a_fecha, n.hora AS reprogramada_a_hora,
+       CONCAT(ur.nombres, ' ', ur.apellidos) AS registrado_por, c.creado_en
+FROM tbCita c
+JOIN tbPaciente p ON p.idPaciente = c.idPaciente
+JOIN tbFisioterapeuta f ON f.idFisioterapeuta = c.idFisioterapeuta
+JOIN tbUsuario ur ON ur.idUsuario = c.idUsuarioRegistro
+LEFT JOIN tbVenta v ON v.idVenta = c.idVenta
+LEFT JOIN tbPaquete pq ON pq.idPaquete = v.idPaquete
+LEFT JOIN tbMotivoCancelacion m ON m.idMotivoCancelacion = c.idMotivoCancelacion
+LEFT JOIN tbUsuario uc ON uc.idUsuario = c.idUsuarioCancelacion
+LEFT JOIN tbCita o ON o.idCita = c.idCitaOrigen
+LEFT JOIN tbCita n ON n.idCitaOrigen = c.idCita;
+
 -- Pagos pendientes: ventas cuyo paquete exige un abono siguiente que aún no se registró.
 CREATE VIEW vwPagoPendiente AS
 SELECT v.idVenta, v.codigo AS codigo_venta,
@@ -438,6 +467,8 @@ CROSS JOIN (SELECT '08:00:00' AS hora UNION SELECT '09:00:00' UNION SELECT '10:0
 INSERT INTO tbMotivoCancelacion (nombre) VALUES
   ('Asunto personal'), ('Irresponsabilidad'), ('Duelo'),
   ('Enfermedad'), ('Motivos de trabajo'), ('Otro');
+-- Motivo interno: lo pone el sistema al reprogramar una cita (no se elige a mano)
+INSERT INTO tbMotivoCancelacion (nombre, es_reprogramacion) VALUES ('Reprogramación', 1);
 
 -- Lista provisional de canales: ajustar a los reales del centro
 INSERT INTO tbCanalCaptacion (nombre) VALUES

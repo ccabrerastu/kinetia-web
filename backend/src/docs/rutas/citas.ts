@@ -81,6 +81,21 @@ export const rutasCitas: Record<string, Objeto> = {
       },
     },
   },
+  '/api/citas/{idCita}/reprogramar': {
+    post: {
+      tags: ['Citas'],
+      summary: 'Reprogramar una cita',
+      description:
+        'Cancela la cita con el motivo interno "Reprogramación" y crea la nueva en el horario indicado, ' +
+        'ligada a la original (idCitaOrigen) para el historial del paciente. Aplica las mismas reglas que agendar ' +
+        '(cupo, horario de atención, orden de sesiones) y que cancelar (hasta 1 hora antes). ' +
+        'Todo o nada: si el nuevo horario no vale, la cita original queda igual.',
+      security: conSesion,
+      parameters: [parametroRuta('idCita', 'Id de la cita a mover')],
+      requestBody: cuerpoJson(ref('ReprogramarCita')),
+      responses: { 201: exito('La cita nueva', ref('CitaAgenda')), ...errores(400, 401, 404, 409) },
+    },
+  },
   '/api/citas/{idCita}/asistencia': {
     patch: {
       tags: ['Citas'],

@@ -1,6 +1,5 @@
 import { conSesion, cuerpoJson, errores, exito, ref, type Objeto } from '../ayudas'
 
-/** Estado del servidor, inicio de sesión y catálogos. */
 export const rutasSistema: Record<string, Objeto> = {
   '/api/health': {
     get: {

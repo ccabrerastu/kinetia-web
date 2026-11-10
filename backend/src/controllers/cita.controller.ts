@@ -7,6 +7,7 @@ import {
   buscarSesionesSchema,
   cancelarCitaSchema,
   cuposSchema,
+  horarioCitaSchema,
 } from '../schemas/cita.schema'
 import { idSchema } from '../schemas/comunes.schema'
 import * as citaService from '../services/cita.service'
@@ -18,7 +19,13 @@ export async function agendar(req: Request, res: Response) {
 
 export async function cancelar(req: Request, res: Response) {
   const idCita = idSchema.parse(req.params.idCita)
-  res.json(await citaService.cancelar(idCita, cancelarCitaSchema.parse(req.body)))
+  res.json(await citaService.cancelar(idCita, cancelarCitaSchema.parse(req.body), usuarioActual(req).idUsuario))
+}
+
+export async function reprogramar(req: Request, res: Response) {
+  const idCita = idSchema.parse(req.params.idCita)
+  const horario = horarioCitaSchema.parse(req.body)
+  res.status(201).json(await citaService.reprogramar(idCita, horario, usuarioActual(req).idUsuario))
 }
 
 export async function marcarAsistencia(req: Request, res: Response) {

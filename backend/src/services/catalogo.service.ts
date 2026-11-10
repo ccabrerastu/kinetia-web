@@ -27,7 +27,9 @@ export async function obtenerCatalogos() {
     db.select<PrecioPaquete>('SELECT idPaquete, idOrigenPrecio, precio FROM tbPaquetePrecio'),
     activos('idPatologia, nombre, requiere_detalle', 'tbPatologia', 'idPatologia'),
     activos('idCanalCaptacion, nombre', 'tbCanalCaptacion', 'idCanalCaptacion'),
-    activos('idMotivoCancelacion, nombre', 'tbMotivoCancelacion', 'idMotivoCancelacion'),
+    db.select(
+      'SELECT idMotivoCancelacion, nombre FROM tbMotivoCancelacion WHERE activo = 1 AND es_reprogramacion = 0 ORDER BY idMotivoCancelacion',
+    ),
     activos('idOrigenPrecio, nombre, requiere_convenio, es_precio_lista', 'tbOrigenPrecio', 'idOrigenPrecio'),
     activos('idMedioPago, nombre, requiere_comprobante', 'tbMedioPago', 'idMedioPago'),
     activos('idConvenio, nombre', 'tbConvenio', 'nombre'),

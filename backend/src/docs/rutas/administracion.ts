@@ -1,6 +1,5 @@
 import { conSesion, cuerpoJson, errores, exito, lista, ref, type Objeto } from '../ayudas'
 
-/** Rutas que solo puede usar un administrador. */
 export const rutasAdministracion: Record<string, Objeto> = {
   '/api/usuarios': {
     get: {

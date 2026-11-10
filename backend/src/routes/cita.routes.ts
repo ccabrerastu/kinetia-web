@@ -11,6 +11,7 @@ router.get('/sesiones', cita.sesiones)
 router.get('/sesiones-gratis', cita.sesionesGratis)
 router.post('/', cita.agendar)
 router.post('/:idCita/cancelar', cita.cancelar)
+router.post('/:idCita/reprogramar', cita.reprogramar)
 router.patch('/:idCita/asistencia', cita.marcarAsistencia)
 
 export default router

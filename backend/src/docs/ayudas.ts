@@ -1,4 +1,3 @@
-/** Piezas pequeñas para describir las rutas en OpenAPI sin repetir las mismas estructuras. */
 
 export type Objeto = Record<string, unknown>
 
@@ -8,7 +7,6 @@ export const lista = (esquema: Objeto): Objeto => ({ type: 'array', items: esque
 
 const json = (esquema: Objeto): Objeto => ({ content: { 'application/json': { schema: esquema } } })
 
-/** Respuesta correcta, con o sin cuerpo JSON. */
 export const exito = (descripcion: string, esquema?: Objeto): Objeto => ({
   description: descripcion,
   ...(esquema ? json(esquema) : {}),
@@ -22,7 +20,6 @@ const TEXTO_ERROR: Record<number, string> = {
   409: 'Choca con el estado actual (horario lleno, dato repetido, ya canjeada...)',
 }
 
-/** Respuestas de error que puede dar una ruta, todas con el mismo formato `{ error }`. */
 export const errores = (...codigos: number[]): Objeto =>
   Object.fromEntries(codigos.map((codigo) => [String(codigo), { description: TEXTO_ERROR[codigo], ...json(ref('Error')) }]))
 
@@ -42,7 +39,6 @@ export const parametroRuta = (name: string, description: string): Objeto => ({
   schema: { type: 'integer', minimum: 1 },
 })
 
-/** La ruta pide haber iniciado sesión (botón "Authorize" con el token del login). */
 export const conSesion = [{ bearerAuth: [] }]
 
 export const cuerpoJson = (esquema: Objeto, ejemplo?: Objeto): Objeto => ({
