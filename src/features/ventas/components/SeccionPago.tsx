@@ -17,7 +17,7 @@ interface SeccionPagoProps {
 /** Paquete, origen del precio, monto, medio de pago y comprobante. */
 export function SeccionPago({ form, catalogos }: SeccionPagoProps) {
   const { valores, errores, abono, comprobante, contexto, enviando, cambiar } = form
-  const bloqueado = enviando || abono !== null // en un segundo abono estos datos ya vienen de la primera venta
+  const bloqueado = enviando || abono !== null // en un abono estos datos ya vienen de la primera venta
 
   return (
     <div className="space-y-5">
@@ -38,9 +38,15 @@ export function SeccionPago({ form, catalogos }: SeccionPagoProps) {
           value={valores.idOrigenPrecio}
           onChange={(valor) => cambiar('idOrigenPrecio', valor)}
           error={errores.idOrigenPrecio}
-          disabled={bloqueado}
+          disabled={bloqueado || contexto.precioRegularObligatorio}
         />
       </div>
+
+      {contexto.precioRegularObligatorio && (
+        <p className="text-sm text-muted-foreground">
+          Este paquete solo se vende a precio regular. Para otro precio, elige un paquete de pago completo.
+        </p>
+      )}
 
       {contexto.requiereConvenio && (
         <SelectField
@@ -104,10 +110,10 @@ function PrecioReferencia({ form }: { form: ReturnType<typeof useVentaForm> }) {
   if (contexto.limite === null) {
     return <p className="text-sm text-muted-foreground">Sin precio fijo: ingresa el monto acordado.</p>
   }
-  if (contexto.enDosAbonos) {
+  if (contexto.esPrimerAbono) {
     return (
       <p className="text-sm text-muted-foreground">
-        Precio total: <strong className="text-foreground">{formatearSoles(contexto.limite)}</strong>. Se paga en dos abonos: ingresa el primero.
+        Precio total: <strong className="text-foreground">{formatearSoles(contexto.limite)}</strong>. Se paga en abonos: ingresa el primero.
       </p>
     )
   }
@@ -122,6 +128,9 @@ function PrecioReferencia({ form }: { form: ReturnType<typeof useVentaForm> }) {
       >
         Cobrar todo
       </button>
+      {abono && !contexto.debeCompletarSaldo && (
+        <span className="mt-1 block">Si abona menos, el resto quedará como tercer abono pendiente.</span>
+      )}
     </p>
   )
 }

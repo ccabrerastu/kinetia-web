@@ -4,7 +4,8 @@ import { Seccion } from '@/components/ui/section'
 import { PacienteSelector } from '@/features/pacientes/components/PacienteSelector'
 import type { Catalogos } from '@/features/catalogos/types'
 import type { useVentaForm } from '../hooks/useVentaForm'
-import { AvisoSegundoAbono } from './AvisoSegundoAbono'
+import { tituloAbono } from '../abonos'
+import { AvisoAbono } from './AvisoAbono'
 import { SeccionCita } from './SeccionCita'
 import { SeccionMotivo } from './SeccionMotivo'
 import { SeccionPago } from './SeccionPago'
@@ -28,7 +29,7 @@ export function VentaForm({ form, catalogos }: VentaFormProps) {
           disabled={enviando}
         />
         {paciente && (
-          <AvisoSegundoAbono
+          <AvisoAbono
             idPaciente={paciente.idPaciente}
             abono={abono}
             onActivar={form.activarAbono}
@@ -37,7 +38,7 @@ export function VentaForm({ form, catalogos }: VentaFormProps) {
         )}
       </Seccion>
 
-      <Seccion titulo={abono ? 'Segundo abono' : 'Paquete y pago'}>
+      <Seccion titulo={abono ? tituloAbono(abono.numeroAbono) : 'Paquete y pago'}>
         <SeccionPago form={form} catalogos={catalogos} />
       </Seccion>
 
@@ -55,7 +56,7 @@ export function VentaForm({ form, catalogos }: VentaFormProps) {
       {errorServidor && <Alerta>{errorServidor}</Alerta>}
 
       <Button type="submit" size="lg" className="w-full sm:w-auto sm:min-w-56" loading={enviando}>
-        {enviando ? 'Registrando…' : abono ? 'Registrar segundo abono' : 'Registrar pago'}
+        {enviando ? 'Registrando…' : abono ? `Registrar ${tituloAbono(abono.numeroAbono).toLowerCase()}` : 'Registrar pago'}
       </Button>
     </form>
   )

@@ -8,14 +8,14 @@ import { EstadoVacio } from '@/components/ui/empty-state'
 import { PagoPendienteItem } from '../components/PagoPendienteItem'
 import { usePagosPendientes } from '../hooks/usePagosPendientes'
 
-/** Lista de pacientes que deben su segundo abono, con acceso al formulario de nuevo pago. */
+/** Lista de pacientes que deben un abono, con acceso al formulario de nuevo pago. */
 export default function PagosPage() {
   const pendientes = usePagosPendientes()
 
   return (
     <Pagina
       titulo="Pagos"
-      descripcion="Pacientes que aún deben el segundo abono de su paquete."
+      descripcion="Pacientes que aún deben un abono de su paquete."
       acciones={
         <Button asChild size="lg" className="w-full sm:w-auto">
           <Link to="/pago/nuevo">

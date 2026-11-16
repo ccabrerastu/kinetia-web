@@ -14,14 +14,15 @@ export function listar() {
   )
 }
 
-export async function crear({ password, ...datos }: CrearUsuarioDto) {
+/** Crea un usuario del sistema y deja registrado quién lo creó (null solo para el primer administrador). */
+export async function crear({ password, ...datos }: CrearUsuarioDto, idUsuarioRegistro: number | null) {
   await db.exigir('SELECT idRol FROM tbRol WHERE idRol = ? AND activo = 1', [datos.idRol], 'El rol no existe')
 
   const existente = await db.select('SELECT 1 FROM tbUsuario WHERE usuario = ?', [datos.usuario])
   if (existente.length > 0) throw AppError.conflict('Ya existe un usuario con ese nombre de usuario')
 
   const { insertId } = await db.query<ResultadoEscritura>('INSERT INTO tbUsuario SET ?', [
-    { ...datos, password_hash: await bcrypt.hash(password, COSTO_HASH_PASSWORD) },
+    { ...datos, password_hash: await bcrypt.hash(password, COSTO_HASH_PASSWORD), idUsuarioRegistro },
   ])
 
   return db.exigir(

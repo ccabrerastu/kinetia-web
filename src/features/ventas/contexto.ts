@@ -4,13 +4,17 @@ import type { VentaFormValues } from './schemas/venta.schema'
 
 /** Lo que se deduce de las opciones elegidas y decide qué campos se piden y cuánto se puede cobrar. */
 export interface ContextoVenta {
-  /** Es un segundo abono: paquete, origen del precio y convenio ya vienen de la primera venta. */
+  /** Es un abono (2.º o 3.º): paquete, origen del precio y convenio ya vienen de la primera venta. */
   esAbono: boolean
-  /** El paquete elegido se paga en dos abonos y este es el primero: se cobra una parte, no el total. */
-  enDosAbonos: boolean
+  /** El paquete elegido se paga en abonos y este es el primero: se cobra una parte, no el total. */
+  esPrimerAbono: boolean
+  /** Es un abono tras el cual no puede haber otro: debe cubrir todo el saldo. */
+  debeCompletarSaldo: boolean
+  /** El paquete elegido solo se vende a precio regular: el origen del precio queda fijo y bloqueado. */
+  precioRegularObligatorio: boolean
   /** Precio del paquete elegido para el origen de precio elegido (null si no tiene tarifa fija). */
   tarifa: number | null
-  /** Lo máximo que se puede cobrar ahora: el saldo (segundo abono) o la tarifa. */
+  /** Lo máximo que se puede cobrar ahora: el saldo (si es un abono) o la tarifa. */
   limite: number | null
   requiereConvenio: boolean
   requiereComprobante: boolean
@@ -26,7 +30,9 @@ export function derivarContexto(catalogos: Catalogos, valores: VentaFormValues, 
 
   return {
     esAbono: abono !== null,
-    enDosAbonos: abono === null && Boolean(paquete?.idPaqueteSiguiente),
+    esPrimerAbono: abono === null && Boolean(paquete?.idPaqueteSiguiente),
+    debeCompletarSaldo: abono !== null && !paquete?.idPaqueteSiguiente,
+    precioRegularObligatorio: abono === null && Boolean(paquete && soloPrecioRegular(paquete)),
     tarifa,
     limite: abono ? abono.saldo : tarifa,
     requiereConvenio: Boolean(origen?.requiereConvenio),
@@ -37,11 +43,25 @@ export function derivarContexto(catalogos: Catalogos, valores: VentaFormValues, 
   }
 }
 
-/** Paquetes que se pueden vender como venta nueva: los "segundos abonos" solo se registran desde un primer abono. */
+/** Pagar en partes y la primera terapia solo existen a precio regular. */
+const soloPrecioRegular = (paquete: Paquete) => Boolean(paquete.soloPrecioLista || paquete.idPaqueteSiguiente)
+
+/** Paquetes que se pueden vender como venta nueva: los abonos siguientes solo se registran desde el primer abono. */
 export const paquetesDeVentaNueva = (catalogos: Catalogos): Paquete[] =>
   catalogos.paquetes.filter((paquete) => !catalogos.paquetes.some((otro) => otro.idPaqueteSiguiente === paquete.idPaquete))
 
-/** Pasa el formulario al modo "segundo abono": paquete, origen del precio y convenio quedan como en el primero. */
+/**
+ * Si el paquete elegido solo se vende a precio regular, deja el origen del precio en "regular"
+ * (y quita el convenio, que ya no aplica). El formulario además lo muestra bloqueado.
+ */
+export function conPrecioRegularSiHaceFalta(catalogos: Catalogos, valores: VentaFormValues): VentaFormValues {
+  const paquete = catalogos.paquetes.find((p) => String(p.idPaquete) === valores.idPaquete)
+  const regular = catalogos.origenesPrecio.find((origen) => origen.esPrecioLista)
+  if (!paquete || !regular || !soloPrecioRegular(paquete)) return valores
+  return { ...valores, idOrigenPrecio: String(regular.idOrigenPrecio), idConvenio: '' }
+}
+
+/** Pasa el formulario al modo "abono": paquete, origen del precio y convenio quedan como en el primero. */
 export const valoresDeAbono = (valores: VentaFormValues, abono: PagoPendiente): VentaFormValues => ({
   ...valores,
   idPaquete: String(abono.idPaquetePendiente),

@@ -30,7 +30,7 @@ export async function reprogramar(req: Request, res: Response) {
 
 export async function marcarAsistencia(req: Request, res: Response) {
   const idCita = idSchema.parse(req.params.idCita)
-  res.json(await citaService.marcarAsistencia(idCita, asistenciaCitaSchema.parse(req.body)))
+  res.json(await citaService.marcarAsistencia(idCita, asistenciaCitaSchema.parse(req.body), usuarioActual(req).idUsuario))
 }
 
 export async function hoy(_req: Request, res: Response) {

@@ -2,7 +2,8 @@ import { CircleCheck, ClipboardList, Wallet } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { formatearFecha, formatearSoles } from '@/lib/texto'
-import type { PagoRegistrado } from '../hooks/useVentaForm'
+import { tituloAbono } from '../abonos'
+import type { PagoRegistrado } from '../types'
 
 interface VentaRegistradaProps {
   pago: PagoRegistrado
@@ -26,7 +27,7 @@ export function VentaRegistrada({ pago: { venta, cita }, alRegistrarOtro }: Vent
       </span>
 
       <h2 className="mt-5 text-2xl font-extrabold tracking-tight">
-        {venta.idVentaOrigen ? 'Segundo abono registrado' : 'Pago registrado'}
+        {venta.numeroAbono ? `${tituloAbono(venta.numeroAbono)} registrado` : 'Pago registrado'}
       </h2>
 
       <div className="mx-auto mt-6 max-w-xs rounded-2xl bg-muted p-5">

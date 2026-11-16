@@ -3,12 +3,14 @@ import type { Paciente } from '@/features/pacientes/types'
 import { erroresDeZod, erroresDelServidor, mostrarErrores, volverAlInicio } from '@/lib/formularios'
 import { agendarCita } from '../citas.api'
 import { AL_CAMBIAR_HORARIO } from '../horario'
-import { citaSchema, type CitaEntrada } from '../schemas/cita.schema'
+import { citaSchema, FALTA_FUENTE, type CitaEntrada } from '../schemas/cita.schema'
 import type { CitaAgendada, ValoresHorario } from '../types'
 import { useOpcionesCita } from './useOpcionesCita'
 
 type Campo = keyof CitaEntrada
 type Errores = Partial<Record<Campo, string>>
+
+const SIN_PAGO = 'Registra su pago para poder agendar la cita.'
 
 const HORARIO_INICIAL: ValoresHorario = { idFisioterapeuta: '', fecha: '', hora: '' }
 
@@ -73,8 +75,11 @@ export function useCitaForm() {
     const entrada: CitaEntrada = { idPaciente: paciente ? String(paciente.idPaciente) : '', fuente: fuente ?? '', ...valores }
     const validacion = citaSchema.safeParse(entrada)
     if (!validacion.success || !opcionElegida) {
+      // Sin ninguna sesión que usar, lo que falta no es elegir sino pagar.
+      const sinPago = opciones.estado === 'listo' && opciones.datos.length === 0
+      const faltaFuente = { fuente: sinPago ? SIN_PAGO : FALTA_FUENTE }
       mostrarErrores(() =>
-        setErrores(validacion.success ? { fuente: 'Elige el paquete o la sesión gratis a usar' } : erroresDeZod(validacion.error)),
+        setErrores(validacion.success ? faltaFuente : { ...erroresDeZod(validacion.error), ...(!fuente && paciente ? faltaFuente : {}) }),
       )
       return
     }

@@ -12,7 +12,7 @@ export default function RegistrarPagoPage() {
   return (
     <Pagina
       titulo="Registrar pago"
-      descripcion="Cobro de un paquete o sesión, junto con su primera cita. También el segundo abono de un paquete."
+      descripcion="Cobro de un paquete o sesión, junto con su primera cita. También los abonos pendientes de un paquete."
       volverA={{ ruta: '/pago', etiqueta: 'Pagos' }}
     >
       <Tarjeta className="p-5 sm:p-8">

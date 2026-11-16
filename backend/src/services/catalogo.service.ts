@@ -6,6 +6,7 @@ interface Paquete {
   numSesiones: number
   duracionMin: number
   idPaqueteSiguiente: number | null
+  soloPrecioLista: number
 }
 
 interface PrecioPaquete {
@@ -21,7 +22,7 @@ const activos = (columnas: string, tabla: string, orden: string) =>
 export async function obtenerCatalogos() {
   const [paquetes, precios, ...catalogos] = await Promise.all([
     db.select<Paquete>(
-      `SELECT idPaquete, nombre, num_sesiones, duracion_min, idPaqueteSiguiente
+      `SELECT idPaquete, nombre, num_sesiones, duracion_min, idPaqueteSiguiente, solo_precio_lista
        FROM tbPaquete WHERE activo = 1 ORDER BY num_sesiones, nombre`,
     ),
     db.select<PrecioPaquete>('SELECT idPaquete, idOrigenPrecio, precio FROM tbPaquetePrecio'),

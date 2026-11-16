@@ -94,11 +94,11 @@ export const esquemas: Record<string, Objeto> = {
     type: 'object',
     required: ['idPaciente', 'idPaquete', 'idOrigenPrecio', 'montoPagado', 'idMedioPago'],
     description:
-      'Pago de un paquete. Una venta nueva pide `idPatologias` y `primeraCita`; el segundo abono pide `idVentaOrigen` y nada de eso.',
+      'Pago de un paquete. Una venta nueva pide `idPatologias` y `primeraCita`; un abono (2.º o 3.º) pide `idVentaOrigen` y nada de eso.',
     properties: {
       idPaciente: id,
       idPaquete: id,
-      idVentaOrigen: { ...id, description: 'Solo en el segundo abono: la venta del primer abono.' },
+      idVentaOrigen: { ...id, description: 'Solo en un abono (2.º o 3.º): la venta del primer abono.' },
       idOrigenPrecio: { ...id, description: 'Precio de lista, convenio, socio o promoción.' },
       idConvenio: { ...id, description: 'Obligatorio si el origen del precio es un convenio.' },
       montoPagado: { ...numero(225), minimum: 0, exclusiveMinimum: true, description: 'Mayor a 0.' },
@@ -130,6 +130,7 @@ export const esquemas: Record<string, Objeto> = {
       medioPago: texto('Efectivo'),
       tieneComprobante: marca('1 si se subió comprobante.'),
       creadoEn: texto('2026-11-01 16:07:21'),
+      numeroAbono: { type: 'integer', nullable: true, description: 'Solo en un abono: 2 = segundo, 3 = tercero.' },
     },
   },
   PagoPendiente: {
@@ -144,6 +145,7 @@ export const esquemas: Record<string, Objeto> = {
       paquetePagado: texto('Paquete de 10 sesiones primer abono'),
       idPaquetePendiente: id,
       paquetePendiente: texto('Paquete de 10 sesiones segundo abono'),
+      numeroAbono: { type: 'integer', enum: [2, 3], description: 'Qué abono falta: 2 = segundo, 3 = tercero (solo precio regular).' },
       fechaVenta: texto('2026-11-01 16:07:21'),
       idOrigenPrecio: id,
       idConvenio: { ...id, nullable: true },

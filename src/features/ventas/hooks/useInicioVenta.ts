@@ -14,12 +14,12 @@ interface Solicitud {
 async function cargarInicio({ idPaciente, idVenta }: Solicitud): Promise<InicioVenta> {
   const [paciente, pendientes] = await Promise.all([obtenerPaciente(idPaciente), obtenerPagosPendientes(idPaciente)])
   const abono = pendientes.find((pendiente) => pendiente.idVenta === idVenta)
-  if (!abono) throw new ApiError('Ese segundo abono ya no está pendiente.', 404)
+  if (!abono) throw new ApiError('Ese abono ya no está pendiente.', 404)
   return { paciente, abono }
 }
 
 /**
- * Lee de la dirección (`?paciente=3&abono=7`) a qué paciente y segundo abono hay que dejar elegidos,
+ * Lee de la dirección (`?paciente=3&abono=7`) a qué paciente y abono hay que dejar elegidos,
  * y trae sus datos. Sin esos parámetros no pide nada (estado "inactivo"): es un pago normal.
  */
 export function useInicioVenta() {

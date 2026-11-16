@@ -50,6 +50,8 @@ export interface Paquete {
   numSesiones: number
   duracionMin: number
   idPaqueteSiguiente: number | null
+  /** Solo se vende a precio regular (la primera terapia). */
+  soloPrecioLista: number
   precios: PrecioPaquete[]
 }
 

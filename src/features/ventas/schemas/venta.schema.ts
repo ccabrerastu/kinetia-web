@@ -22,11 +22,14 @@ export interface VentaEntrada extends VentaFormValues {
   tieneComprobante: boolean
 }
 
+/** Cualquier campo del formulario de pago, para guardar su error. */
+export type CampoVenta = keyof VentaEntrada
+
 const obligatorio = (mensaje: string) => z.string().min(1, mensaje)
 
 /**
  * Reglas del formulario de pago. Varias dependen de lo elegido (convenio, comprobante, si es un
- * segundo abono...), por eso el esquema se arma con el contexto. Las del servidor son las mismas.
+ * abono...), por eso el esquema se arma con el contexto. Las del servidor son las mismas.
  */
 export const crearVentaSchema = (contexto: ContextoVenta) =>
   z
@@ -50,14 +53,16 @@ export const crearVentaSchema = (contexto: ContextoVenta) =>
       if (contexto.limite !== null) {
         const monto = Number(venta.montoPagado)
         if (monto > contexto.limite) faltante('montoPagado', `No puede superar ${formatearSoles(contexto.limite)}`)
-        else if (contexto.enDosAbonos && monto === contexto.limite) {
+        else if (contexto.esPrimerAbono && monto === contexto.limite) {
           faltante('montoPagado', 'El primer abono debe ser menor al precio total. Para pagar todo, elige el paquete de pago completo.')
+        } else if (contexto.debeCompletarSaldo && monto < contexto.limite) {
+          faltante('montoPagado', `Este abono debe completar el saldo pendiente: ${formatearSoles(contexto.limite)}`)
         }
       }
       if (contexto.requiereConvenio && !venta.idConvenio) faltante('idConvenio', 'Selecciona la empresa del convenio')
       if (contexto.requiereComprobante && !venta.tieneComprobante) faltante('tieneComprobante', 'Adjunta el comprobante del pago')
 
-      if (contexto.esAbono) return // el segundo abono no pide motivo ni cita
+      if (contexto.esAbono) return // un abono no pide motivo ni cita
 
       if (venta.idPatologias.length === 0) faltante('idPatologias', 'Selecciona al menos un motivo de consulta')
       if (contexto.requiereDetalle && !venta.motivoOtros) faltante('motivoOtros', 'Escribe el detalle del motivo')

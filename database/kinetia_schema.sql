@@ -27,10 +27,12 @@ CREATE TABLE tbUsuario (
   password_hash   VARCHAR(100) NOT NULL,            -- bcryptjs
   idRol           INT UNSIGNED NOT NULL,
   activo          TINYINT(1)   NOT NULL DEFAULT 1,
+  idUsuarioRegistro INT UNSIGNED NULL,              -- quién creó este usuario (NULL solo en el admin inicial)
   creado_en       TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (idUsuario),
   UNIQUE KEY uq_tbUsuario_usuario (usuario),
-  CONSTRAINT fk_tbUsuario_rol FOREIGN KEY (idRol) REFERENCES tbRol (idRol)
+  CONSTRAINT fk_tbUsuario_rol      FOREIGN KEY (idRol)             REFERENCES tbRol (idRol),
+  CONSTRAINT fk_tbUsuario_registro FOREIGN KEY (idUsuarioRegistro) REFERENCES tbUsuario (idUsuario)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------
@@ -98,8 +100,9 @@ CREATE TABLE tbPaquete (
   nombre              VARCHAR(100) NOT NULL,
   num_sesiones        TINYINT UNSIGNED NOT NULL,    -- citas que otorga; el 2.º abono otorga 0 (las del 1.er abono)
   duracion_min        SMALLINT UNSIGNED NOT NULL DEFAULT 60,
-  idPaqueteSiguiente  INT UNSIGNED NULL,            -- abono que debe seguir (primer abono -> segundo abono)
+  idPaqueteSiguiente  INT UNSIGNED NULL,            -- abono que debe seguir (primer -> segundo -> tercer abono)
   sesiones_sin_saldo  TINYINT UNSIGNED NULL,        -- citas permitidas mientras el siguiente abono no esté pagado
+  solo_precio_lista   TINYINT(1)   NOT NULL DEFAULT 0, -- si 1, solo se vende a precio regular (los paquetes en abonos también, lo exige el backend)
   activo              TINYINT(1)   NOT NULL DEFAULT 1,
   PRIMARY KEY (idPaquete),
   UNIQUE KEY uq_tbPaquete_nombre (nombre),
@@ -238,6 +241,8 @@ CREATE TABLE tbCita (
   cancelacion_obs      VARCHAR(255) NULL,
   cancelado_en         DATETIME NULL,
   idUsuarioCancelacion INT UNSIGNED NULL,           -- quién la canceló o reprogramó
+  idUsuarioAsistencia  INT UNSIGNED NULL,           -- quién marcó "asistió" / "no asistió"...
+  asistencia_en        DATETIME NULL,               -- ...y cuándo
   idUsuarioRegistro    INT UNSIGNED NOT NULL,
   creado_en            TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (idCita),
@@ -251,6 +256,7 @@ CREATE TABLE tbCita (
   CONSTRAINT fk_tbCita_origen  FOREIGN KEY (idCitaOrigen)        REFERENCES tbCita (idCita),
   CONSTRAINT fk_tbCita_motivo  FOREIGN KEY (idMotivoCancelacion) REFERENCES tbMotivoCancelacion (idMotivoCancelacion),
   CONSTRAINT fk_tbCita_usuario_cancelo FOREIGN KEY (idUsuarioCancelacion) REFERENCES tbUsuario (idUsuario),
+  CONSTRAINT fk_tbCita_usuario_asistencia FOREIGN KEY (idUsuarioAsistencia) REFERENCES tbUsuario (idUsuario),
   CONSTRAINT ck_tbCita_cancelacion CHECK (estado <> 'cancelada' OR idMotivoCancelacion IS NOT NULL),
   CONSTRAINT ck_tbCita_fuente CHECK ((idVenta IS NULL) <> (idSesionGratis IS NULL))
 ) ENGINE=InnoDB;
@@ -355,16 +361,18 @@ WHERE c.estado <> 'cancelada';
 -- Historial de citas por paciente (para exportarlo): TODAS las citas, incluidas las canceladas y
 -- las reprogramadas. Una reprogramación aparece como dos filas: la cancelada (con reprogramada_a_*)
 -- y la nueva (con reprogramada_de_*). Se filtra por idPaciente y se ordena por fecha, hora.
+-- registrado_por, cancelado_por y asistencia_marcada_por son el username (único) de quien lo hizo.
 CREATE VIEW vwHistorialCita AS
 SELECT c.idCita, p.idPaciente, p.codigo AS codigo_paciente, CONCAT(p.nombres, ' ', p.apellidos) AS paciente,
        c.fecha, c.hora, c.estado, c.numero_sesion, v.codigo AS codigo_venta,
        COALESCE(pq.nombre, 'Sesión gratis') AS paquete,
        CONCAT(f.nombres, ' ', COALESCE(f.apellidos, '')) AS fisioterapeuta,
        m.nombre AS motivo_cancelacion, m.es_reprogramacion, c.cancelacion_obs, c.cancelado_en,
-       CONCAT(uc.nombres, ' ', uc.apellidos) AS cancelado_por,
+       uc.usuario AS cancelado_por,
+       ua.usuario AS asistencia_marcada_por, c.asistencia_en,
        c.idCitaOrigen, o.fecha AS reprogramada_de_fecha, o.hora AS reprogramada_de_hora,
        n.idCita AS idCitaNueva, n.fecha AS reprogramada_a_fecha, n.hora AS reprogramada_a_hora,
-       CONCAT(ur.nombres, ' ', ur.apellidos) AS registrado_por, c.creado_en
+       ur.usuario AS registrado_por, c.creado_en
 FROM tbCita c
 JOIN tbPaciente p ON p.idPaciente = c.idPaciente
 JOIN tbFisioterapeuta f ON f.idFisioterapeuta = c.idFisioterapeuta
@@ -373,21 +381,33 @@ LEFT JOIN tbVenta v ON v.idVenta = c.idVenta
 LEFT JOIN tbPaquete pq ON pq.idPaquete = v.idPaquete
 LEFT JOIN tbMotivoCancelacion m ON m.idMotivoCancelacion = c.idMotivoCancelacion
 LEFT JOIN tbUsuario uc ON uc.idUsuario = c.idUsuarioCancelacion
+LEFT JOIN tbUsuario ua ON ua.idUsuario = c.idUsuarioAsistencia
 LEFT JOIN tbCita o ON o.idCita = c.idCitaOrigen
 LEFT JOIN tbCita n ON n.idCitaOrigen = c.idCita;
 
--- Pagos pendientes: ventas cuyo paquete exige un abono siguiente que aún no se registró.
+-- Pagos pendientes: una fila por venta (la raíz) a la que aún le falta un abono. Todos los abonos cuelgan de
+-- la venta raíz (idVentaOrigen), así que se mira el último pago de la cadena: si su paquete pide otro abono, falta.
+-- El 3.er abono se pide mientras quede saldo (solo existe a precio regular). numero_abono es el que toca (2 o 3).
 CREATE VIEW vwPagoPendiente AS
 SELECT v.idVenta, v.codigo AS codigo_venta,
        p.idPaciente, p.codigo AS codigo_paciente,
        CONCAT(p.nombres, ' ', p.apellidos) AS paciente, p.telefono,
        pq.nombre AS paquete_pagado, sig.idPaquete AS idPaquetePendiente,
-       sig.nombre AS paquete_pendiente, v.creado_en AS fecha_venta
+       sig.nombre AS paquete_pendiente, v.creado_en AS fecha_venta,
+       cadena.pagos + 1 AS numero_abono
 FROM tbVenta v
-JOIN tbPaciente p   ON p.idPaciente = v.idPaciente
-JOIN tbPaquete  pq  ON pq.idPaquete = v.idPaquete
-JOIN tbPaquete  sig ON sig.idPaquete = pq.idPaqueteSiguiente
-WHERE NOT EXISTS (SELECT 1 FROM tbVenta h WHERE h.idVentaOrigen = v.idVenta);
+JOIN tbPaciente p ON p.idPaciente = v.idPaciente
+JOIN tbPaquete pq ON pq.idPaquete = v.idPaquete
+JOIN (SELECT r.idVenta, COUNT(*) AS pagos, SUM(x.monto_pagado) AS pagado, MAX(x.idVenta) AS idUltimo
+      FROM tbVenta r
+      JOIN tbVenta x ON x.idVenta = r.idVenta OR x.idVentaOrigen = r.idVenta
+      WHERE r.idVentaOrigen IS NULL
+      GROUP BY r.idVenta) cadena ON cadena.idVenta = v.idVenta
+JOIN tbVenta ult ON ult.idVenta = cadena.idUltimo
+JOIN tbPaquete up ON up.idPaquete = ult.idPaquete
+JOIN tbPaquete sig ON sig.idPaquete = up.idPaqueteSiguiente
+WHERE v.idVentaOrigen IS NULL
+  AND (cadena.pagos = 1 OR cadena.pagado < v.precio_aplicado);
 
 -- ---------------------------------------------------------------
 -- Datos iniciales
@@ -397,7 +417,7 @@ INSERT INTO tbRol (nombre) VALUES ('admin'), ('asistente');
 -- Administrador inicial: usuario admin-kinetia (contraseña en bcrypt; cámbiala al entrar)
 INSERT INTO tbUsuario (nombres, apellidos, usuario, password_hash, idRol)
 SELECT 'Admin', 'Kinetia', 'admin-kinetia',
-       '$2b$10$eU4AigFVEtB36e7SEP5tuuO3C4KmiN53ca0EcPhjbN3j6cQ.e2G5q', idRol
+       '$2b$10$w9A46cGoc0U4QsjPfwCs3uTxTzcgvzfV6XsBjJ5iJl82tszudRPqK', idRol
 FROM tbRol WHERE nombre = 'admin';
 
 INSERT INTO tbPaquete (nombre, num_sesiones) VALUES
@@ -406,14 +426,28 @@ INSERT INTO tbPaquete (nombre, num_sesiones) VALUES
   ('Paquete de 10 sesiones (pago completo)', 10),
   ('Paquete de 10 sesiones primer abono', 10),
   ('Paquete de 10 sesiones segundo abono', 0),
+  ('Paquete de 10 sesiones tercer abono', 0),
+  ('Primera terapia + evaluación (pago completo)', 1),
+  ('Primera terapia + evaluación primer abono', 1),
+  ('Primera terapia + evaluación segundo abono', 0),
   ('Solo evaluación', 1);
 
-UPDATE tbPaquete s JOIN tbPaquete n ON n.nombre = 'Paquete de 10 sesiones segundo abono'
-   SET s.idPaqueteSiguiente = n.idPaquete
- WHERE s.nombre = 'Paquete de 10 sesiones primer abono';
+-- Cadenas de abonos: cada paquete apunta al abono que le sigue. El 3.er abono del paquete de 10 es
+-- opcional (solo a precio de lista y mientras quede saldo): lo exige el backend, no esta tabla.
+UPDATE tbPaquete s JOIN tbPaquete n ON
+     (s.nombre = 'Paquete de 10 sesiones primer abono'  AND n.nombre = 'Paquete de 10 sesiones segundo abono')
+  OR (s.nombre = 'Paquete de 10 sesiones segundo abono' AND n.nombre = 'Paquete de 10 sesiones tercer abono')
+  OR (s.nombre = 'Primera terapia + evaluación primer abono' AND n.nombre = 'Primera terapia + evaluación segundo abono')
+   SET s.idPaqueteSiguiente = n.idPaquete;
 
 -- Saldo pagado antes de la sesión 5: sin el 2.º abono solo se permiten 4 citas
 UPDATE tbPaquete SET sesiones_sin_saldo = 4 WHERE nombre = 'Paquete de 10 sesiones primer abono';
+-- Con el adelanto de la primera terapia ya puede agendar su única sesión; el resto queda en Pagos pendientes
+UPDATE tbPaquete SET sesiones_sin_saldo = 1 WHERE nombre = 'Primera terapia + evaluación primer abono';
+
+-- Regla de precios: pagar en partes (cualquier paquete con idPaqueteSiguiente), la primera terapia y la sola
+-- evaluación solo existen a precio regular. Con convenio, socio u otro precio el paquete de 10 se paga completo.
+UPDATE tbPaquete SET solo_precio_lista = 1 WHERE nombre LIKE 'Primera terapia + evaluación%' OR nombre = 'Solo evaluación';
 
 -- Solo el precio de lista acumula para la sesión gratis (cámbialo con un UPDATE si convenio también cuenta)
 INSERT INTO tbOrigenPrecio (nombre, requiere_convenio, es_precio_lista, acumula_sesion_gratis) VALUES
@@ -435,9 +469,9 @@ FROM (SELECT 'Sesión individual' AS paq, 'Precio regular' AS org, 50 AS precio
       UNION ALL SELECT 'Paquete de 10 sesiones (pago completo)', 'Descuento por convenio', 350
       UNION ALL SELECT 'Paquete de 10 sesiones (pago completo)', 'Precio familiar de socio', 420
       UNION ALL SELECT 'Paquete de 10 sesiones primer abono', 'Precio regular', 450
-      UNION ALL SELECT 'Paquete de 10 sesiones primer abono', 'Descuento por convenio', 350
-      UNION ALL SELECT 'Paquete de 10 sesiones primer abono', 'Precio familiar de socio', 420
-      UNION ALL SELECT 'Solo evaluación', 'Precio regular', 30) x
+      UNION ALL SELECT 'Primera terapia + evaluación (pago completo)', 'Precio regular', 60
+      UNION ALL SELECT 'Primera terapia + evaluación primer abono', 'Precio regular', 60
+      UNION ALL SELECT 'Solo evaluación', 'Precio regular', 35) x
 JOIN tbPaquete q ON q.nombre = x.paq
 JOIN tbOrigenPrecio o ON o.nombre = x.org;
 

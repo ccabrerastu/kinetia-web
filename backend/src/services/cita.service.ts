@@ -295,12 +295,16 @@ export async function reprogramar(idCita: number, horario: HorarioCitaDto, idUsu
  * Marca a mano si el paciente vino o no. "no_asistio" sí descuenta la sesión.
  * Al marcar "asistio" se revisa si el paciente ganó una sesión gratis.
  */
-export async function marcarAsistencia(idCita: number, { estado }: AsistenciaCitaDto) {
+export async function marcarAsistencia(idCita: number, { estado }: AsistenciaCitaDto, idUsuario: number) {
   const sesionGratisGanada = await withTransaction(async (tx) => {
     const cita = await bloquearCita(tx, idCita)
     exigirProgramada(cita)
     if (!cita.yaEsHora) throw AppError.conflict('Todavía no llega la hora de la cita')
-    await tx.query('UPDATE tbCita SET estado = ? WHERE idCita = ?', [estado, idCita])
+    await tx.query('UPDATE tbCita SET estado = ?, idUsuarioAsistencia = ?, asistencia_en = NOW() WHERE idCita = ?', [
+      estado,
+      idUsuario,
+      idCita,
+    ])
     return estado === 'asistio' && cita.idVenta !== null ? otorgarSesionGratisSiCorresponde(tx, cita.idPaciente) : false
   })
   return { idCita, estado, sesionGratisGanada }

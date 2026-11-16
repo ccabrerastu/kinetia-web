@@ -13,7 +13,7 @@ async function main() {
   if (!rol) throw new Error('No existe el rol admin: ejecuta primero database/kinetia_schema.sql')
 
   const datos = crearUsuarioSchema.parse({ usuario, password, nombres, apellidos, idRol: rol.idRol })
-  const creado = await usuarioService.crear(datos)
+  const creado = await usuarioService.crear(datos, null) // el primer administrador no lo crea nadie
   console.log('Administrador creado:', creado)
 }
 

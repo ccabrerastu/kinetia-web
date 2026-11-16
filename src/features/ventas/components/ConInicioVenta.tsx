@@ -7,7 +7,7 @@ import { useInicioVenta } from '../hooks/useInicioVenta'
 import type { InicioVenta } from '../types'
 
 /**
- * Cuando se llega desde un segundo abono pendiente, espera a tener al paciente y al abono antes de mostrar
+ * Cuando se llega desde un abono pendiente, espera a tener al paciente y al abono antes de mostrar
  * el formulario. Si se llega sin ellos (pago normal), muestra el formulario enseguida.
  */
 export function ConInicioVenta({ children }: { children: (inicio: InicioVenta | null) => ReactNode }) {

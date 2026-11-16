@@ -24,10 +24,10 @@ export function OpcionesCita({ opciones, value, onChange, error, disabled }: Opc
 
   if (opciones.datos.length === 0) {
     return (
-      <Alerta tono="info">
+      <Alerta tono={error ? 'error' : 'info'}>
         <p className="font-bold">Este paciente no tiene sesiones disponibles</p>
         <p className="font-normal">
-          Primero registra su pago.{' '}
+          {error ?? 'Primero registra su pago.'}{' '}
           <Link to="/pago/nuevo" className="font-semibold underline underline-offset-2">
             Registrar pago
           </Link>

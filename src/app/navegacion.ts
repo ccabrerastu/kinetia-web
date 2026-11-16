@@ -21,7 +21,7 @@ const REGISTRAR_PACIENTE: ElementoMenu = {
 const PAGOS: ElementoMenu = {
   ruta: '/pago',
   etiqueta: 'Pagos',
-  descripcion: 'Segundos abonos pendientes y nuevos pagos',
+  descripcion: 'Abonos pendientes y nuevos pagos',
   icono: WalletCards,
 }
 

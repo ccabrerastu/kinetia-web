@@ -2,11 +2,12 @@ import { Phone } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { formatearFecha, formatearSoles } from '@/lib/texto'
+import { ordinalAbono } from '../abonos'
 import type { PagoPendiente } from '../types'
 
-/** Fila de la lista de pagos pendientes: quién debe, cuánto, y el botón para cobrar el segundo abono. */
+/** Fila de la lista de pagos pendientes: quién debe, cuánto, y el botón para cobrar el abono que falta. */
 export function PagoPendienteItem({ pendiente }: { pendiente: PagoPendiente }) {
-  const { idPaciente, idVenta, paciente, codigoPaciente, telefono, paquetePagado, fechaVenta, saldo } = pendiente
+  const { idPaciente, idVenta, paciente, codigoPaciente, telefono, paquetePagado, fechaVenta, saldo, numeroAbono } = pendiente
 
   return (
     <li className="flex flex-col gap-4 rounded-2xl border border-border bg-background p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-5">
@@ -32,7 +33,7 @@ export function PagoPendienteItem({ pendiente }: { pendiente: PagoPendiente }) {
           <p className="text-2xl font-extrabold text-primary">{saldo === null ? 'Por definir' : formatearSoles(saldo)}</p>
         </div>
         <Button asChild className="w-full sm:w-auto">
-          <Link to={`/pago/nuevo?paciente=${idPaciente}&abono=${idVenta}`}>Registrar segundo abono</Link>
+          <Link to={`/pago/nuevo?paciente=${idPaciente}&abono=${idVenta}`}>Registrar {ordinalAbono(numeroAbono)} abono</Link>
         </Button>
       </div>
     </li>

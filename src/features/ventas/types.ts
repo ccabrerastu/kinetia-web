@@ -16,9 +16,11 @@ export interface Venta {
   medioPago: string
   tieneComprobante: number
   creadoEn: string
+  /** Solo en un abono: 2 = segundo, 3 = tercero. */
+  numeroAbono: number | null
 }
 
-/** Paciente que aún debe su segundo abono, tal como lo entrega GET /api/ventas/pendientes. */
+/** Paciente al que le falta un abono, tal como lo entrega GET /api/ventas/pendientes. */
 export interface PagoPendiente {
   idVenta: number
   codigoVenta: string
@@ -29,6 +31,8 @@ export interface PagoPendiente {
   paquetePagado: string
   idPaquetePendiente: number
   paquetePendiente: string
+  /** Qué abono falta: 2 = segundo, 3 = tercero (este último solo en precio regular). */
+  numeroAbono: number
   /** Cuándo se registró la venta del primer abono ("AAAA-MM-DD HH:MM:SS"). */
   fechaVenta: string
   idOrigenPrecio: number
@@ -37,10 +41,17 @@ export interface PagoPendiente {
   saldo: number | null
 }
 
-/** Paciente y segundo abono con los que el formulario de pago arranca ya elegidos. */
+/** Paciente y abono con los que el formulario de pago arranca ya elegidos. */
 export interface InicioVenta {
   paciente: Paciente
   abono: PagoPendiente
+}
+
+/** Pago ya registrado, con lo necesario para mostrar la confirmación. */
+export interface PagoRegistrado {
+  venta: Venta
+  /** Primera cita agendada junto con el pago (no existe en un segundo abono). */
+  cita: { fecha: string; hora: string; fisioterapeuta: string } | null
 }
 
 /** Datos que recibe POST /api/ventas (el comprobante viaja aparte, como archivo). */
@@ -51,7 +62,7 @@ export interface SolicitudVenta {
   idConvenio?: number
   montoPagado: number
   idMedioPago: number
-  /** Solo en el segundo abono: la venta del primer abono. */
+  /** Solo en un abono (2.º o 3.º): la venta del primer abono. */
   idVentaOrigen?: number
   /** Solo en ventas nuevas. */
   idPatologias?: number[]

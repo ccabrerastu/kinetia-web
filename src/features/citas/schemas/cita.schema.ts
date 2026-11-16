@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import { hoyISO } from '@/lib/texto'
 
+/** Lo que falta cuando el paciente tiene sesiones pero no se eligió ninguna. */
+export const FALTA_FUENTE = 'Elige el paquete o la sesión gratis a usar'
+
 export const horarioSchema = z.object({
   idFisioterapeuta: z.string().min(1, 'Selecciona quién atenderá'),
   fecha: z
@@ -12,7 +15,7 @@ export const horarioSchema = z.object({
 
 export const citaSchema = horarioSchema.extend({
   idPaciente: z.string().min(1, 'Selecciona al paciente'),
-  fuente: z.string().min(1, 'Elige el paquete o la sesión gratis a usar'),
+  fuente: z.string().min(1, FALTA_FUENTE),
 })
 
 export type CitaEntrada = z.input<typeof citaSchema>

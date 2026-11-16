@@ -11,6 +11,6 @@ export function registrarVenta(solicitud: SolicitudVenta, comprobante: File | nu
   return apiFetch<Venta>('/ventas', { method: 'POST', body: formulario })
 }
 
-/** Segundos abonos pendientes de todos los pacientes, o solo de uno si se indica. */
+/** Abonos pendientes de todos los pacientes, o solo de uno si se indica. */
 export const obtenerPagosPendientes = (idPaciente?: number) =>
   apiFetch<PagoPendiente[]>(`/ventas/pendientes${idPaciente === undefined ? '' : `?idPaciente=${idPaciente}`}`)

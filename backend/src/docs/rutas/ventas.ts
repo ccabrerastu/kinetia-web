@@ -6,7 +6,7 @@ export const rutasVentas: Record<string, Objeto> = {
       tags: ['Pagos'],
       summary: 'Registrar un pago',
       description:
-        'Una **venta nueva** crea también su primera cita. El **segundo abono** (con `idVentaOrigen`) no pide motivo ni cita. ' +
+        'Una **venta nueva** crea también su primera cita. Un **abono** (2.º o 3.º, con `idVentaOrigen`) no pide motivo ni cita. Pagar en partes y la primera terapia solo existen a **precio regular**: con otro precio el paquete se paga completo. ' +
         'Si el medio de pago es billetera digital o transferencia, el comprobante es obligatorio: usa `multipart/form-data` con el JSON en el campo `datos` y el archivo en `comprobante` (imagen o PDF, hasta 5 MB). ' +
         'Sin comprobante se puede enviar como JSON normal.',
       security: conSesion,
@@ -32,8 +32,10 @@ export const rutasVentas: Record<string, Objeto> = {
   '/api/ventas/pendientes': {
     get: {
       tags: ['Pagos'],
-      summary: 'Segundos abonos pendientes',
-      description: 'Pacientes que pagaron el primer abono del paquete de 10 y aún no el segundo.',
+      summary: 'Abonos pendientes',
+      description:
+        'Pacientes a los que les falta un abono: el segundo (paquete de 10 o primera terapia) o el tercero ' +
+        '(paquete de 10 a precio regular, mientras quede saldo).',
       security: conSesion,
       parameters: [parametroQuery('idPaciente', 'Solo los de este paciente.', { type: 'integer', minimum: 1 })],
       responses: { 200: exito('Pendientes', lista(ref('PagoPendiente'))), ...errores(400, 401) },

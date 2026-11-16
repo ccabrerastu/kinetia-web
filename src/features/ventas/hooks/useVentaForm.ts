@@ -1,79 +1,19 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { AL_CAMBIAR_HORARIO } from '@/features/citas/horario'
 import type { Catalogos } from '@/features/catalogos/types'
 import type { Paciente } from '@/features/pacientes/types'
 import { erroresDeZod, erroresDelServidor, mostrarErrores, volverAlInicio } from '@/lib/formularios'
-import { soloMonto } from '@/lib/texto'
-import { derivarContexto, valoresDeAbono, valoresInicialesVenta, type ContextoVenta } from '../contexto'
-import { crearVentaSchema, type VentaEntrada, type VentaFormValues } from '../schemas/venta.schema'
-import type { InicioVenta, PagoPendiente, SolicitudVenta, Venta } from '../types'
+import { AL_CAMBIAR, CAMPOS_SERVIDOR, LIMPIAR } from '../campos'
+import { conPrecioRegularSiHaceFalta, derivarContexto, valoresDeAbono, valoresInicialesVenta } from '../contexto'
+import { crearVentaSchema, type CampoVenta, type VentaEntrada, type VentaFormValues } from '../schemas/venta.schema'
+import { aSolicitud, citaAgendada } from '../solicitud'
+import type { InicioVenta, PagoPendiente, PagoRegistrado } from '../types'
 import { registrarVenta } from '../ventas.api'
 
-type Campo = keyof VentaEntrada
-type Errores = Partial<Record<Campo, string>>
-
-/** Pago ya registrado, con lo necesario para mostrar la confirmación. */
-export interface PagoRegistrado {
-  venta: Venta
-  /** Primera cita agendada junto con el pago (no existe en un segundo abono). */
-  cita: { fecha: string; hora: string; fisioterapeuta: string } | null
-}
-
-/** Cómo se llaman en el servidor los campos que pueden venir con error. */
-const CAMPOS_SERVIDOR: Record<string, Campo> = {
-  idPaciente: 'idPaciente',
-  idVentaOrigen: 'idPaciente',
-  idPaquete: 'idPaquete',
-  idOrigenPrecio: 'idOrigenPrecio',
-  idConvenio: 'idConvenio',
-  montoPagado: 'montoPagado',
-  idMedioPago: 'idMedioPago',
-  idPatologias: 'idPatologias',
-  motivoOtros: 'motivoOtros',
-  'primeraCita.idFisioterapeuta': 'idFisioterapeuta',
-  'primeraCita.fecha': 'fecha',
-  'primeraCita.hora': 'hora',
-}
-
-/** Lo que se acepta al escribir en cada campo. */
-const LIMPIAR: Partial<Record<keyof VentaFormValues, (valor: string) => string>> = {
-  montoPagado: soloMonto,
-}
-
-/** Cambiar un campo obliga a rehacer otro (por ahora, solo en el horario de la primera cita). */
-const AL_CAMBIAR: Partial<Record<keyof VentaFormValues, Partial<VentaFormValues>>> = AL_CAMBIAR_HORARIO
-
-function aSolicitud(
-  valores: VentaFormValues,
-  contexto: ContextoVenta,
-  paciente: Paciente,
-  abono: PagoPendiente | null,
-): SolicitudVenta {
-  const comun = {
-    idPaciente: paciente.idPaciente,
-    idPaquete: Number(valores.idPaquete),
-    idOrigenPrecio: Number(valores.idOrigenPrecio),
-    idConvenio: contexto.requiereConvenio ? Number(valores.idConvenio) : undefined,
-    montoPagado: Number(valores.montoPagado),
-    idMedioPago: Number(valores.idMedioPago),
-  }
-  if (abono) return { ...comun, idVentaOrigen: abono.idVenta }
-
-  return {
-    ...comun,
-    idPatologias: valores.idPatologias.map(Number),
-    motivoOtros: contexto.requiereDetalle ? valores.motivoOtros : undefined,
-    primeraCita: {
-      idFisioterapeuta: Number(valores.idFisioterapeuta),
-      fecha: valores.fecha,
-      hora: valores.hora,
-    },
-  }
-}
+type Errores = Partial<Record<CampoVenta, string>>
 
 /**
- * Lógica del formulario de pago: valores, paciente, segundo abono, validación, envío y resultado.
- * Con `inicio` arranca ya con el paciente y el segundo abono elegidos (viene de la lista de pagos pendientes).
+ * Lógica del formulario de pago: valores, paciente, abono, validación, envío y resultado.
+ * Con `inicio` arranca ya con el paciente y el abono elegidos (viene de la lista de pagos pendientes).
  */
 export function useVentaForm(catalogos: Catalogos, inicio: InicioVenta | null = null) {
   const [valores, setValores] = useState<VentaFormValues>(() => {
@@ -90,13 +30,16 @@ export function useVentaForm(catalogos: Catalogos, inicio: InicioVenta | null = 
 
   const contexto = useMemo(() => derivarContexto(catalogos, valores, abono), [catalogos, valores, abono])
 
-  const limpiarError = (campo: Campo) => {
+  const limpiarError = (campo: CampoVenta) => {
     setErrores((actuales) => ({ ...actuales, [campo]: undefined }))
     setErrorServidor(null)
   }
 
   const cambiar = (campo: keyof VentaFormValues, valor: string) => {
-    setValores((actuales) => ({ ...actuales, [campo]: LIMPIAR[campo]?.(valor) ?? valor, ...AL_CAMBIAR[campo] }))
+    setValores((actuales) => {
+      const nuevos = { ...actuales, [campo]: LIMPIAR[campo]?.(valor) ?? valor, ...AL_CAMBIAR[campo] }
+      return campo === 'idPaquete' ? conPrecioRegularSiHaceFalta(catalogos, nuevos) : nuevos
+    })
     limpiarError(campo)
   }
 
@@ -124,7 +67,7 @@ export function useVentaForm(catalogos: Catalogos, inicio: InicioVenta | null = 
     limpiarError('idPaciente')
   }
 
-  /** Pasa a registrar el segundo abono de un paciente que ya estaba elegido. */
+  /** Pasa a registrar un abono pendiente de un paciente que ya estaba elegido. */
   const activarAbono = (pendiente: PagoPendiente) => {
     setAbono(pendiente)
     setValores((actuales) => valoresDeAbono(actuales, pendiente))
@@ -161,13 +104,7 @@ export function useVentaForm(catalogos: Catalogos, inicio: InicioVenta | null = 
     setErrorServidor(null)
     try {
       const venta = await registrarVenta(aSolicitud(valores, contexto, paciente, abono), contexto.requiereComprobante ? comprobante : null)
-      const fisioterapeuta = catalogos.fisioterapeutas.find((f) => String(f.idFisioterapeuta) === valores.idFisioterapeuta)
-      setRegistrado({
-        venta,
-        cita: abono
-          ? null
-          : { fecha: valores.fecha, hora: valores.hora, fisioterapeuta: [fisioterapeuta?.nombres, fisioterapeuta?.apellidos].filter(Boolean).join(' ') },
-      })
+      setRegistrado({ venta, cita: citaAgendada(valores, catalogos, abono) })
       volverAlInicio()
     } catch (error) {
       const { porCampo, general } = erroresDelServidor(error, CAMPOS_SERVIDOR)

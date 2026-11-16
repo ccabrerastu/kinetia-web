@@ -42,7 +42,8 @@ export function SelectField({
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
 
-      <Select.Root name={name} value={value || undefined} onValueChange={onChange} disabled={disabled}>
+      {/* value siempre es texto ("" = sin elegir, muestra el placeholder): así el combo nunca pasa de no controlado a controlado. */}
+      <Select.Root name={name} value={value} onValueChange={onChange} disabled={disabled}>
         <Select.Trigger
           id={id}
           aria-invalid={error ? true : undefined}
