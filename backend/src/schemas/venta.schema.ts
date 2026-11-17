@@ -5,7 +5,6 @@ import { horarioCitaSchema } from './cita.schema'
 export const crearVentaSchema = z.object({
   idPaciente: idSchema,
   idPaquete: idSchema,
-  /** Venta del primer abono, solo para registrar el segundo abono. */
   idVentaOrigen: idSchema.optional(),
   idOrigenPrecio: idSchema,
   /** Empresa del convenio, solo si el origen del precio lo requiere. */
