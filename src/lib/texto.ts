@@ -22,6 +22,9 @@ export const horaActual = () => new Date().toLocaleTimeString('en-GB', { hour: '
 /** "AAAA-MM-DD" -> "DD/MM/AAAA". */
 export const formatearFecha = (iso: string) => iso.split('-').reverse().join('/')
 
+/** "AAAA-MM-DD HH:MM:SS" -> "DD/MM/AAAA HH:MM". */
+export const formatearFechaHora = (fechaHora: string) => `${formatearFecha(fechaHora.slice(0, 10))} ${fechaHora.slice(11, 16)}`
+
 /** "08:00:00" -> "08:00". */
 export const formatearHora = (hora: string) => hora.slice(0, 5)
 

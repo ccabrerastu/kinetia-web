@@ -34,17 +34,19 @@ export function SeccionPago({ form, catalogos }: SeccionPagoProps) {
         <SelectField
           label="¿Cómo se obtuvo el precio?"
           name="idOrigenPrecio"
-          opciones={opcionesDe(catalogos.origenesPrecio, (o) => o.idOrigenPrecio, (o) => o.nombre)}
+          opciones={opcionesDe(contexto.origenesPermitidos, (o) => o.idOrigenPrecio, (o) => o.nombre)}
           value={valores.idOrigenPrecio}
           onChange={(valor) => cambiar('idOrigenPrecio', valor)}
           error={errores.idOrigenPrecio}
-          disabled={bloqueado || contexto.precioRegularObligatorio}
+          disabled={bloqueado || contexto.origenesPermitidos.length === 1}
         />
       </div>
 
-      {contexto.precioRegularObligatorio && (
+      {!abono && contexto.origenesPermitidos.length < catalogos.origenesPrecio.length && (
         <p className="text-sm text-muted-foreground">
-          Este paquete solo se vende a precio regular. Para otro precio, elige un paquete de pago completo.
+          {contexto.origenesPermitidos.length === 1
+            ? 'Este paquete solo se vende a precio regular. Para un canje u otro precio, elige un paquete de pago completo.'
+            : 'Este paquete solo se vende a precio regular o en canje.'}
         </p>
       )}
 
@@ -69,23 +71,29 @@ export function SeccionPago({ form, catalogos }: SeccionPagoProps) {
             inputMode="decimal"
             autoComplete="off"
             placeholder="Ej. 225"
-            value={valores.montoPagado}
+            value={contexto.esCanje ? '0' : valores.montoPagado}
             onChange={(e) => cambiar('montoPagado', e.target.value)}
             error={errores.montoPagado}
-            disabled={enviando}
+            disabled={enviando || contexto.esCanje}
           />
-          <PrecioReferencia form={form} />
+          {contexto.esCanje ? (
+            <p className="text-sm text-muted-foreground">Canje: la sesión no se cobra (S/ 0) y no lleva medio de pago.</p>
+          ) : (
+            <PrecioReferencia form={form} />
+          )}
         </div>
 
-        <SelectField
-          label="Medio de pago"
-          name="idMedioPago"
-          opciones={opcionesDe(catalogos.mediosPago, (m) => m.idMedioPago, (m) => m.nombre)}
-          value={valores.idMedioPago}
-          onChange={(valor) => cambiar('idMedioPago', valor)}
-          error={errores.idMedioPago}
-          disabled={enviando}
-        />
+        {!contexto.esCanje && (
+          <SelectField
+            label="Medio de pago"
+            name="idMedioPago"
+            opciones={opcionesDe(catalogos.mediosPago, (m) => m.idMedioPago, (m) => m.nombre)}
+            value={valores.idMedioPago}
+            onChange={(valor) => cambiar('idMedioPago', valor)}
+            error={errores.idMedioPago}
+            disabled={enviando}
+          />
+        )}
       </div>
 
       {contexto.requiereComprobante && (

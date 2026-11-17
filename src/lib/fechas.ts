@@ -24,12 +24,16 @@ export const semanaInicial = (hoy: string) => (aFecha(hoy).getUTCDay() === 0 ? s
 
 const formato = (opciones: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('es-PE', { ...opciones, timeZone: 'UTC' })
 const NOMBRE_CORTO = formato({ weekday: 'short' })
+const MES_CORTO = formato({ month: 'short' })
 const NOMBRE_LARGO = formato({ weekday: 'long' })
 const DIA_Y_MES = formato({ day: 'numeric', month: 'long' })
 const FECHA_COMPLETA = formato({ day: 'numeric', month: 'long', year: 'numeric' })
 
 /** "Lun", "Mar"... */
 export const nombreCortoDia = (iso: string) => capitalizar(NOMBRE_CORTO.format(aFecha(iso)).replace('.', ''))
+
+/** 2026-10-05 -> "oct-26" */
+export const mesCorto = (iso: string) => `${MES_CORTO.format(aFecha(iso)).replace('.', '').toLowerCase()}-${iso.slice(2, 4)}`
 
 /** "lunes", "martes"... */
 export const nombreLargoDia = (iso: string) => NOMBRE_LARGO.format(aFecha(iso))

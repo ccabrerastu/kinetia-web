@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express'
 import { AppError } from '../errors/AppError'
 import { usuarioActual } from '../middlewares/auth'
-import { idSchema } from '../schemas/comunes.schema'
+import { busquedaPaginadaSchema, busquedaSchema, idSchema } from '../schemas/comunes.schema'
 import { crearVentaSchema } from '../schemas/venta.schema'
 import * as ventaConsultas from '../services/venta.consultas'
 import * as ventaService from '../services/venta.service'
@@ -25,6 +25,14 @@ export async function registrar(req: Request, res: Response) {
     await eliminarArchivo(req.file?.path) 
     throw error
   }
+}
+
+export async function listar(req: Request, res: Response) {
+  res.json(await ventaConsultas.listarResumen(busquedaPaginadaSchema.parse(req.query)))
+}
+
+export async function exportar(req: Request, res: Response) {
+  res.json(await ventaConsultas.listarTodos(busquedaSchema.parse(req.query)))
 }
 
 export async function obtener(req: Request, res: Response) {

@@ -24,6 +24,8 @@ export interface OrigenPrecio {
   idOrigenPrecio: number
   requiereConvenio: number
   esPrecioLista: number
+  /** La sesión no se cobra (S/ 0) y no lleva medio de pago. */
+  esCanje: number
 }
 
 export interface MedioPago {
@@ -50,15 +52,34 @@ export interface Precios {
 const redondear = (monto: number) => Math.round(monto * 100) / 100
 
 /**
- * Pagar en partes (los paquetes con abono siguiente) y la primera terapia solo existen a precio regular.
- * Con convenio, socio u otro precio, el paquete se paga completo.
+ * Pagar en partes (los paquetes con abono siguiente) solo existe a precio regular, y la primera terapia y la sola
+ * evaluación, a precio regular o en canje. Con convenio, socio u otro precio, el paquete se paga completo.
+ * El canje vale para cualquier paquete que se venda directo (los de pago en partes tienen su variante completa).
  */
 export function validarOrigenDelPaquete(paquete: Paquete, origenPrecio: OrigenPrecio) {
   if (origenPrecio.esPrecioLista) return
-  if (paquete.soloPrecioLista) throw AppError.badRequest('Este paquete solo se vende a precio regular')
+  if (origenPrecio.esCanje) {
+    if (paquete.idPaqueteSiguiente !== null) throw AppError.badRequest('El canje se registra con el paquete de pago completo')
+    return
+  }
+  if (paquete.soloPrecioLista) throw AppError.badRequest('Este paquete solo se vende a precio regular o en canje')
   if (paquete.idPaqueteSiguiente !== null) {
     throw AppError.badRequest('Solo el precio regular se puede pagar en partes. Con otro precio, elige el paquete de pago completo.')
   }
+}
+
+/** El medio de pago es obligatorio, salvo en un canje, donde no hay pago (devuelve null). */
+export async function obtenerMedioPago(tx: Db, origenPrecio: OrigenPrecio, idMedioPago: number | undefined): Promise<MedioPago | null> {
+  if (origenPrecio.esCanje) {
+    if (idMedioPago !== undefined) throw AppError.badRequest('Un canje no se paga: no indiques medio de pago')
+    return null
+  }
+  if (idMedioPago === undefined) throw AppError.badRequest('Selecciona el medio de pago')
+  return tx.exigir<MedioPago>(
+    'SELECT requiere_comprobante FROM tbMedioPago WHERE idMedioPago = ? AND activo = 1',
+    [idMedioPago],
+    'El medio de pago no existe',
+  )
 }
 
 /** Decide si la venta es nueva o un abono de una venta anterior, y valida que esa relación sea posible. */
@@ -114,9 +135,9 @@ export async function validarConvenio(tx: Db, origenPrecio: OrigenPrecio, idConv
   await tx.exigir('SELECT 1 FROM tbConvenio WHERE idConvenio = ? AND activo = 1', [idConvenio], 'El convenio no existe')
 }
 
-/** Exige el comprobante cuando el medio de pago lo pide; si no lo pide, descarta el archivo enviado. */
-export async function validarComprobante(medioPago: MedioPago, comprobante: Express.Multer.File | undefined) {
-  if (medioPago.requiereComprobante) {
+/** Exige el comprobante cuando el medio de pago lo pide; si no lo pide (o es un canje), descarta el archivo enviado. */
+export async function validarComprobante(medioPago: MedioPago | null, comprobante: Express.Multer.File | undefined) {
+  if (medioPago?.requiereComprobante) {
     if (!comprobante) throw AppError.badRequest('Sube el comprobante del pago (billetera digital o transferencia)')
     return comprobante
   }
@@ -149,9 +170,16 @@ export function validarMonto(
   tipo: TipoVenta,
   paquete: Paquete,
   origen: VentaOrigen | null,
+  origenPrecio: OrigenPrecio,
   precioAplicado: number | null,
   monto: number,
 ) {
+  if (origenPrecio.esCanje) {
+    if (monto !== 0) throw AppError.badRequest('En un canje el monto es S/ 0')
+    return
+  }
+  if (monto <= 0) throw AppError.badRequest('El monto debe ser mayor a 0')
+
   const esAbono = tipo === 'abono' && origen
   const saldo = esAbono && esAbono.precioAplicado !== null ? redondear(esAbono.precioAplicado - esAbono.totalPagado) : null
   const limite = esAbono ? saldo : precioAplicado

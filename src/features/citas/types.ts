@@ -37,6 +37,8 @@ export interface CitaDeAgenda extends CitaAgendada {
   estado: 'programada' | 'asistio' | 'no_asistio'
   telefono: string
   idFisioterapeuta: number
+  /** Observaciones de la sesión, escritas al marcar que asistió. */
+  observacionSesion: string | null
   puedeCancelar: number
 }
 

@@ -31,7 +31,7 @@ export async function obtenerCatalogos() {
     db.select(
       'SELECT idMotivoCancelacion, nombre FROM tbMotivoCancelacion WHERE activo = 1 AND es_reprogramacion = 0 ORDER BY idMotivoCancelacion',
     ),
-    activos('idOrigenPrecio, nombre, requiere_convenio, es_precio_lista', 'tbOrigenPrecio', 'idOrigenPrecio'),
+    activos('idOrigenPrecio, nombre, requiere_convenio, es_precio_lista, es_canje', 'tbOrigenPrecio', 'idOrigenPrecio'),
     activos('idMedioPago, nombre, requiere_comprobante', 'tbMedioPago', 'idMedioPago'),
     activos('idConvenio, nombre', 'tbConvenio', 'nombre'),
     activos('idFisioterapeuta, nombres, apellidos', 'tbFisioterapeuta', 'idFisioterapeuta'),

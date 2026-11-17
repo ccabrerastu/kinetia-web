@@ -19,6 +19,8 @@ export interface OrigenPrecio {
   nombre: string
   requiereConvenio: number
   esPrecioLista: number
+  /** La sesión no se cobra (S/ 0) y no lleva medio de pago. */
+  esCanje: number
 }
 
 export interface MedioPago {

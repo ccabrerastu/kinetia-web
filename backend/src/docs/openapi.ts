@@ -1,6 +1,7 @@
 import { esquemas } from './esquemas'
 import { rutasAdministracion } from './rutas/administracion'
 import { rutasCitas } from './rutas/citas'
+import { rutasHistoria } from './rutas/historia'
 import { rutasPacientes } from './rutas/pacientes'
 import { rutasSistema } from './rutas/sistema'
 import { rutasVentas } from './rutas/ventas'
@@ -23,9 +24,10 @@ export const openapi = {
     { name: 'Pacientes' },
     { name: 'Pagos' },
     { name: 'Citas' },
+    { name: 'Historia clínica' },
     { name: 'Administración', description: 'Solo para el rol admin' },
   ],
-  paths: { ...rutasSistema, ...rutasPacientes, ...rutasVentas, ...rutasCitas, ...rutasAdministracion },
+  paths: { ...rutasSistema, ...rutasPacientes, ...rutasVentas, ...rutasCitas, ...rutasHistoria, ...rutasAdministracion },
   components: {
     securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
     schemas: esquemas,

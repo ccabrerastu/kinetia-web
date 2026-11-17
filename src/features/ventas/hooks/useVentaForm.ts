@@ -3,7 +3,7 @@ import type { Catalogos } from '@/features/catalogos/types'
 import type { Paciente } from '@/features/pacientes/types'
 import { erroresDeZod, erroresDelServidor, mostrarErrores, volverAlInicio } from '@/lib/formularios'
 import { AL_CAMBIAR, CAMPOS_SERVIDOR, LIMPIAR } from '../campos'
-import { conPrecioRegularSiHaceFalta, derivarContexto, valoresDeAbono, valoresInicialesVenta } from '../contexto'
+import { conOrigenPermitido, derivarContexto, valoresDeAbono, valoresInicialesVenta } from '../contexto'
 import { crearVentaSchema, type CampoVenta, type VentaEntrada, type VentaFormValues } from '../schemas/venta.schema'
 import { aSolicitud, citaAgendada } from '../solicitud'
 import type { InicioVenta, PagoPendiente, PagoRegistrado } from '../types'
@@ -38,7 +38,7 @@ export function useVentaForm(catalogos: Catalogos, inicio: InicioVenta | null = 
   const cambiar = (campo: keyof VentaFormValues, valor: string) => {
     setValores((actuales) => {
       const nuevos = { ...actuales, [campo]: LIMPIAR[campo]?.(valor) ?? valor, ...AL_CAMBIAR[campo] }
-      return campo === 'idPaquete' ? conPrecioRegularSiHaceFalta(catalogos, nuevos) : nuevos
+      return campo === 'idPaquete' ? conOrigenPermitido(catalogos, nuevos) : nuevos
     })
     limpiarError(campo)
   }

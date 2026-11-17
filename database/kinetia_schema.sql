@@ -73,6 +73,7 @@ CREATE TABLE tbOrigenPrecio (
   requiere_convenio  TINYINT(1)   NOT NULL DEFAULT 0,  -- si 1, la venta debe indicar convenio (lo valida el backend)
   es_precio_lista    TINYINT(1)   NOT NULL DEFAULT 0,  -- si 1, es la tarifa de lista (de ahí sale precio_lista de la venta)
   acumula_sesion_gratis TINYINT(1) NOT NULL DEFAULT 0, -- si 1, las sesiones de esta venta cuentan para ganar la sesión gratis
+  es_canje           TINYINT(1)   NOT NULL DEFAULT 0,  -- si 1, la sesión no se cobra (S/ 0) y no lleva medio de pago
   activo             TINYINT(1)   NOT NULL DEFAULT 1,
   PRIMARY KEY (idOrigenPrecio),
   UNIQUE KEY uq_tbOrigenPrecio_nombre (nombre)
@@ -185,7 +186,7 @@ CREATE TABLE tbVenta (
   precio_lista       DECIMAL(10,2) NULL,            -- tarifa "precio de lista" del paquete al momento de la venta
   precio_aplicado    DECIMAL(10,2) NULL,            -- tarifa del origen elegido (convenio, socio...) al momento de la venta
   monto_pagado       DECIMAL(10,2) NOT NULL,
-  idMedioPago       INT UNSIGNED NOT NULL,
+  idMedioPago       INT UNSIGNED NULL,             -- NULL solo en un canje (no hay pago)
   -- Comprobante de pago (obligatorio si el medio lo requiere). Se guarda el nombre original
   -- para mostrarlo y un nombre de alojamiento único con el que el archivo vive en el servidor.
   comprobante_nombre_original    VARCHAR(255) NULL,
@@ -203,6 +204,7 @@ CREATE TABLE tbVenta (
   CONSTRAINT fk_tbVenta_medio    FOREIGN KEY (idMedioPago)       REFERENCES tbMedioPago (idMedioPago),
   CONSTRAINT fk_tbVenta_usuario  FOREIGN KEY (idUsuarioRegistro) REFERENCES tbUsuario (idUsuario),
   CONSTRAINT ck_tbVenta_monto    CHECK (monto_pagado >= 0),
+  CONSTRAINT ck_tbVenta_medio    CHECK (idMedioPago IS NOT NULL OR monto_pagado = 0),
   CONSTRAINT ck_tbVenta_comprobante CHECK ((comprobante_nombre_original IS NULL) = (comprobante_nombre_alojamiento IS NULL))
 ) ENGINE=InnoDB;
 
@@ -243,6 +245,7 @@ CREATE TABLE tbCita (
   idUsuarioCancelacion INT UNSIGNED NULL,           -- quién la canceló o reprogramó
   idUsuarioAsistencia  INT UNSIGNED NULL,           -- quién marcó "asistió" / "no asistió"...
   asistencia_en        DATETIME NULL,               -- ...y cuándo
+  observacion_sesion   VARCHAR(500) NULL,           -- observaciones de la sesión, al marcar la asistencia
   idUsuarioRegistro    INT UNSIGNED NOT NULL,
   creado_en            TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (idCita),
@@ -298,7 +301,7 @@ SELECT v.idVenta, v.codigo AS codigo_venta,
        COALESCE(SUM(c.estado = 'asistio'), 0)    AS sesiones_realizadas,
        COALESCE(SUM(c.estado = 'no_asistio'), 0) AS sesiones_perdidas,
        COALESCE(SUM(c.estado = 'programada'), 0) AS sesiones_agendadas,
-       -- las canceladas a tiempo no descuentan; las no asistidas sí
+       -- las canceladas a tiempo no descuentan, las no asistidas sí
        pq.num_sesiones - COALESCE(SUM(c.estado IN ('asistio','programada','no_asistio')), 0) AS sesiones_restantes,
        (pq.idPaqueteSiguiente IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM tbVenta h WHERE h.idVentaOrigen = v.idVenta)) AS pago_pendiente,
@@ -345,7 +348,7 @@ WHERE c.fecha = CURDATE() AND c.estado <> 'cancelada';
 --   SELECT * FROM vwCitaAgenda WHERE fecha BETWEEN ? AND ? ORDER BY fecha, hora;
 -- dia_semana usa la misma numeración que tbHorarioAtencion (1 = lunes ... 6 = sábado).
 CREATE VIEW vwCitaAgenda AS
-SELECT c.idCita, c.fecha, WEEKDAY(c.fecha) + 1 AS dia_semana, c.hora, c.estado, c.numero_sesion,
+SELECT c.idCita, c.fecha, WEEKDAY(c.fecha) + 1 AS dia_semana, c.hora, c.estado, c.numero_sesion, c.observacion_sesion,
        COALESCE(pq.num_sesiones, 1) AS sesiones_total, v.codigo AS codigo_venta,
        (c.idSesionGratis IS NOT NULL) AS es_sesion_gratis,
        p.idPaciente, CONCAT(p.nombres, ' ', p.apellidos) AS paciente, p.dni, p.telefono,
@@ -364,7 +367,8 @@ WHERE c.estado <> 'cancelada';
 -- registrado_por, cancelado_por y asistencia_marcada_por son el username (único) de quien lo hizo.
 CREATE VIEW vwHistorialCita AS
 SELECT c.idCita, p.idPaciente, p.codigo AS codigo_paciente, CONCAT(p.nombres, ' ', p.apellidos) AS paciente,
-       c.fecha, c.hora, c.estado, c.numero_sesion, v.codigo AS codigo_venta,
+       c.fecha, c.hora, c.estado, c.numero_sesion, COALESCE(pq.num_sesiones, 1) AS sesiones_total, c.observacion_sesion,
+       v.codigo AS codigo_venta,
        COALESCE(pq.nombre, 'Sesión gratis') AS paquete,
        CONCAT(f.nombres, ' ', COALESCE(f.apellidos, '')) AS fisioterapeuta,
        m.nombre AS motivo_cancelacion, m.es_reprogramacion, c.cancelacion_obs, c.cancelado_en,
@@ -384,6 +388,72 @@ LEFT JOIN tbUsuario uc ON uc.idUsuario = c.idUsuarioCancelacion
 LEFT JOIN tbUsuario ua ON ua.idUsuario = c.idUsuarioAsistencia
 LEFT JOIN tbCita o ON o.idCita = c.idCitaOrigen
 LEFT JOIN tbCita n ON n.idCitaOrigen = c.idCita;
+
+-- Historial de pagos por paciente (para exportarlo): una fila por pago, es decir, cada venta y cada abono
+-- (numero_abono = 2 o 3 en los abonos; NULL en la venta que abre el paquete). Los motivos de consulta se registran
+-- en la venta que abre el paquete, así que un abono los toma de ella. En un canje no hay medio de pago.
+-- Se filtra por idPaciente y se ordena por fecha_pago.
+CREATE VIEW vwHistorialPago AS
+SELECT v.idVenta, v.codigo AS codigo_venta, v.idVentaOrigen, v.idPaciente, v.creado_en AS fecha_pago,
+       pq.nombre AS paquete, pq.num_sesiones AS sesiones_paquete,
+       CASE WHEN v.idVentaOrigen IS NULL THEN NULL
+            ELSE 1 + (SELECT COUNT(*) FROM tbVenta x WHERE x.idVentaOrigen = v.idVentaOrigen AND x.idVenta <= v.idVenta)
+       END AS numero_abono,
+       o.nombre AS origen_precio, cv.nombre AS convenio,
+       v.precio_lista, v.precio_aplicado, v.monto_pagado,
+       COALESCE(m.nombre, 'Canje (sin pago)') AS medio_pago,
+       (v.comprobante_nombre_original IS NOT NULL) AS tiene_comprobante,
+       (SELECT GROUP_CONCAT(pa.nombre ORDER BY pa.nombre SEPARATOR ', ')
+        FROM tbVentaPatologia vp JOIN tbPatologia pa ON pa.idPatologia = vp.idPatologia
+        WHERE vp.idVenta = COALESCE(v.idVentaOrigen, v.idVenta)) AS motivos_consulta,
+       COALESCE(raiz.motivo_otros, v.motivo_otros) AS motivo_otros,
+       u.usuario AS registrado_por
+FROM tbVenta v
+JOIN tbPaquete pq ON pq.idPaquete = v.idPaquete
+JOIN tbOrigenPrecio o ON o.idOrigenPrecio = v.idOrigenPrecio
+JOIN tbUsuario u ON u.idUsuario = v.idUsuarioRegistro
+LEFT JOIN tbConvenio cv ON cv.idConvenio = v.idConvenio
+LEFT JOIN tbMedioPago m ON m.idMedioPago = v.idMedioPago
+LEFT JOIN tbVenta raiz ON raiz.idVenta = v.idVentaOrigen;
+
+-- Ventas (pantalla "Ventas"): una fila por CADA pago, es decir, cada venta y cada abono (V0001, V0002...).
+-- Un abono muestra el paquete de la venta que lo originó para saber el precio acordado, el saldo y las sesiones.
+-- monto_pagado = lo pagado en ESE pago.
+-- cobrado = lo acumulado de esa venta hasta ese pago, y saldo_pendiente = lo que faltaba cobrar en ese momento (NULL si no tiene tarifa fija).
+-- es_ultimo_pago = 1 si no hay un abono posterior, o sea que ahí queda el saldo vigente.
+-- descuento = lo que se rebajó del precio de lista (NULL si no hubo).
+-- sesiones_usadas = las asistidas y las no asistidas de la venta, porque esas también se descuentan.
+CREATE VIEW vwVentaResumen AS
+SELECT v.idVenta, v.codigo AS codigo_venta, v.idVentaOrigen, v.creado_en AS fecha_venta,
+       p.idPaciente, p.codigo AS codigo_paciente, p.dni, CONCAT(p.nombres, ' ', p.apellidos) AS paciente,
+       pq.nombre AS paquete, o.nombre AS origen_precio, cv.nombre AS convenio, o.es_canje,
+       raiz.precio_aplicado, raiz.precio_lista,
+       CASE WHEN raiz.precio_lista > raiz.precio_aplicado THEN raiz.precio_lista - raiz.precio_aplicado END AS descuento,
+       rq.num_sesiones AS sesiones_incluidas,
+       v.monto_pagado,
+       acumulado.cobrado,
+       CASE WHEN raiz.precio_aplicado IS NOT NULL THEN GREATEST(raiz.precio_aplicado - acumulado.cobrado, 0) END AS saldo_pendiente,
+       COALESCE(ses.usadas, 0) AS sesiones_usadas,
+       rq.num_sesiones - COALESCE(ses.usadas, 0) AS sesiones_por_usar,
+       NOT EXISTS (SELECT 1 FROM tbVenta y WHERE y.idVentaOrigen = raiz.idVenta AND y.idVenta > v.idVenta) AS es_ultimo_pago,
+       (SELECT GROUP_CONCAT(pa.nombre ORDER BY pa.nombre SEPARATOR ', ')
+        FROM tbVentaPatologia vp JOIN tbPatologia pa ON pa.idPatologia = vp.idPatologia
+        WHERE vp.idVenta = raiz.idVenta) AS motivos_consulta
+FROM tbVenta v
+JOIN tbVenta raiz ON raiz.idVenta = COALESCE(v.idVentaOrigen, v.idVenta)
+JOIN tbPaciente p ON p.idPaciente = v.idPaciente
+JOIN tbPaquete pq ON pq.idPaquete = v.idPaquete
+JOIN tbPaquete rq ON rq.idPaquete = raiz.idPaquete
+JOIN tbOrigenPrecio o ON o.idOrigenPrecio = v.idOrigenPrecio
+LEFT JOIN tbConvenio cv ON cv.idConvenio = v.idConvenio
+JOIN (SELECT pago.idVenta, SUM(previo.monto_pagado) AS cobrado
+      FROM tbVenta pago
+      JOIN tbVenta previo ON COALESCE(previo.idVentaOrigen, previo.idVenta) = COALESCE(pago.idVentaOrigen, pago.idVenta)
+                         AND previo.idVenta <= pago.idVenta
+      GROUP BY pago.idVenta) acumulado ON acumulado.idVenta = v.idVenta
+LEFT JOIN (SELECT idVenta, SUM(estado IN ('asistio', 'no_asistio')) AS usadas
+           FROM tbCita WHERE idVenta IS NOT NULL
+           GROUP BY idVenta) ses ON ses.idVenta = raiz.idVenta;
 
 -- Pagos pendientes: una fila por venta (la raíz) a la que aún le falta un abono. Todos los abonos cuelgan de
 -- la venta raíz (idVentaOrigen), así que se mira el último pago de la cadena: si su paquete pide otro abono, falta.
@@ -450,11 +520,12 @@ UPDATE tbPaquete SET sesiones_sin_saldo = 1 WHERE nombre = 'Primera terapia + ev
 UPDATE tbPaquete SET solo_precio_lista = 1 WHERE nombre LIKE 'Primera terapia + evaluación%' OR nombre = 'Solo evaluación';
 
 -- Solo el precio de lista acumula para la sesión gratis (cámbialo con un UPDATE si convenio también cuenta)
-INSERT INTO tbOrigenPrecio (nombre, requiere_convenio, es_precio_lista, acumula_sesion_gratis) VALUES
-  ('Precio regular', 0, 1, 1),
-  ('Descuento por convenio', 1, 0, 0),
-  ('Precio familiar de socio', 1, 0, 0),
-  ('Promoción especial', 0, 0, 0);
+INSERT INTO tbOrigenPrecio (nombre, requiere_convenio, es_precio_lista, acumula_sesion_gratis, es_canje) VALUES
+  ('Precio regular', 0, 1, 1, 0),
+  ('Descuento por convenio', 1, 0, 0, 0),
+  ('Precio familiar de socio', 1, 0, 0, 0),
+  ('Promoción especial', 0, 0, 0, 0),
+  ('Canje', 0, 0, 0, 1);
 
 -- Tarifario (S/): lista, convenio, familiar de socio
 INSERT INTO tbPaquetePrecio (idPaquete, idOrigenPrecio, precio)
@@ -474,6 +545,12 @@ FROM (SELECT 'Sesión individual' AS paq, 'Precio regular' AS org, 50 AS precio
       UNION ALL SELECT 'Solo evaluación', 'Precio regular', 35) x
 JOIN tbPaquete q ON q.nombre = x.paq
 JOIN tbOrigenPrecio o ON o.nombre = x.org;
+
+-- Canje: cuesta S/ 0 en todo paquete que se vende directo (no en los que se pagan en partes ni en los abonos siguientes)
+INSERT INTO tbPaquetePrecio (idPaquete, idOrigenPrecio, precio)
+SELECT p.idPaquete, o.idOrigenPrecio, 0
+FROM tbPaquete p JOIN tbOrigenPrecio o ON o.es_canje = 1
+WHERE p.idPaqueteSiguiente IS NULL AND p.num_sesiones > 0;
 
 INSERT INTO tbMedioPago (nombre, requiere_comprobante) VALUES
   ('Efectivo', 0),

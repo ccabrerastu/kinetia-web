@@ -13,7 +13,8 @@ export interface Venta {
   precioLista: number | null
   precioAplicado: number | null
   montoPagado: number
-  medioPago: string
+  /** null en un canje: no hay pago. */
+  medioPago: string | null
   tieneComprobante: number
   creadoEn: string
   /** Solo en un abono: 2 = segundo, 3 = tercero. */
@@ -61,11 +62,55 @@ export interface SolicitudVenta {
   idOrigenPrecio: number
   idConvenio?: number
   montoPagado: number
-  idMedioPago: number
+  /** No se envía en un canje. */
+  idMedioPago?: number
   /** Solo en un abono (2.º o 3.º): la venta del primer abono. */
   idVentaOrigen?: number
   /** Solo en ventas nuevas. */
   idPatologias?: number[]
   motivoOtros?: string
   primeraCita?: { idFisioterapeuta: number; fecha: string; hora: string }
+}
+
+/** Un pago de la lista "Ventas" (una venta o un abono), tal como lo entrega GET /api/ventas. */
+export interface ResumenVenta {
+  idVenta: number
+  codigoVenta: string
+  /** En un abono: la venta que lo originó. */
+  idVentaOrigen: number | null
+  /** Cuándo se vendió ("AAAA-MM-DD HH:MM:SS"). */
+  fechaVenta: string
+  idPaciente: number
+  codigoPaciente: string
+  dni: string
+  paciente: string
+  paquete: string
+  origenPrecio: string
+  convenio: string | null
+  /** 1 si fue un canje (S/ 0). */
+  esCanje: number
+  precioAplicado: number | null
+  precioLista: number | null
+  descuento: number | null
+  /** Lo pagado en este pago. */
+  montoPagado: number
+  /** Lo acumulado de la venta hasta este pago (el primer pago y los abonos). */
+  cobrado: number
+  /** Lo que faltaba cobrar en ese momento; null si no tiene tarifa fija. */
+  saldoPendiente: number | null
+  /** 1 si no hay un abono posterior: ahí queda el saldo vigente. */
+  esUltimoPago: number
+  sesionesIncluidas: number
+  sesionesUsadas: number
+  sesionesPorUsar: number
+  motivosConsulta: string | null
+}
+
+/** Una página de GET /api/ventas (12 pagos). */
+export interface ListaVentas {
+  ventas: ResumenVenta[]
+  total: number
+  pagina: number
+  porPagina: number
+  totalPaginas: number
 }

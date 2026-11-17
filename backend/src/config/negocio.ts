@@ -22,3 +22,6 @@ export const COSTO_HASH_PASSWORD = 10
 
 /** Rango máximo de días que se puede consultar en el calendario. */
 export const MAX_DIAS_AGENDA = 31
+
+/** Filas por página en las listas (historia clínica, ventas). */
+export const FILAS_POR_PAGINA = 12

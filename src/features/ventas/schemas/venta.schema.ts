@@ -38,8 +38,8 @@ export const crearVentaSchema = (contexto: ContextoVenta) =>
       idPaquete: obligatorio('Selecciona el paquete'),
       idOrigenPrecio: obligatorio('Indica cómo se obtuvo el precio'),
       idConvenio: z.string(),
-      montoPagado: obligatorio('Ingresa el monto pagado').refine((monto) => Number(monto) > 0, 'El monto debe ser mayor a 0'),
-      idMedioPago: obligatorio('Selecciona el medio de pago'),
+      montoPagado: z.string(),
+      idMedioPago: z.string(),
       tieneComprobante: z.boolean(),
       idPatologias: z.array(z.string()),
       motivoOtros: z.string().trim(),
@@ -50,7 +50,12 @@ export const crearVentaSchema = (contexto: ContextoVenta) =>
     .superRefine((venta, ctx) => {
       const faltante = (campo: keyof VentaEntrada, message: string) => ctx.addIssue({ code: 'custom', path: [campo], message })
 
-      if (contexto.limite !== null) {
+      // Un canje no se cobra: sin monto ni medio de pago.
+      if (!contexto.esCanje && !venta.montoPagado) faltante('montoPagado', 'Ingresa el monto pagado')
+      else if (!contexto.esCanje && Number(venta.montoPagado) <= 0) faltante('montoPagado', 'El monto debe ser mayor a 0')
+      if (!contexto.esCanje && !venta.idMedioPago) faltante('idMedioPago', 'Selecciona el medio de pago')
+
+      if (contexto.limite !== null && !contexto.esCanje && venta.montoPagado) {
         const monto = Number(venta.montoPagado)
         if (monto > contexto.limite) faltante('montoPagado', `No puede superar ${formatearSoles(contexto.limite)}`)
         else if (contexto.esPrimerAbono && monto === contexto.limite) {

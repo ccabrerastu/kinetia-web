@@ -16,7 +16,7 @@ export function VentaRegistrada({ pago: { venta, cita }, alRegistrarOtro }: Vent
     ['Paciente', `${venta.paciente} (${venta.codigoPaciente})`],
     ['Paquete', venta.paquete],
     ['Monto pagado', formatearSoles(venta.montoPagado)],
-    ['Medio de pago', venta.medioPago],
+    ['Medio de pago', venta.medioPago ?? 'Canje (sin pago)'],
     ...(cita ? [['Primera cita', `${formatearFecha(cita.fecha)} a las ${cita.hora} · ${cita.fisioterapeuta}`] as [string, string]] : []),
   ]
 

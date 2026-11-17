@@ -1,5 +1,5 @@
 import { ROL_ADMIN } from '@/features/auth/roles'
-import { CalendarDays, CalendarPlus, UserCog, UserPlus, Wallet, WalletCards, type LucideIcon } from 'lucide-react'
+import { CalendarDays, CalendarPlus, ClipboardList, Receipt, UserCog, UserPlus, Wallet, WalletCards, type LucideIcon } from 'lucide-react'
 
 export interface ElementoMenu {
   ruta: string
@@ -25,6 +25,13 @@ const PAGOS: ElementoMenu = {
   icono: WalletCards,
 }
 
+const VENTAS: ElementoMenu = {
+  ruta: '/venta',
+  etiqueta: 'Ventas',
+  descripcion: 'Cada venta y abono, con lo cobrado y el saldo',
+  icono: Receipt,
+}
+
 const REGISTRAR_PAGO: ElementoMenu = {
   ruta: '/pago/nuevo',
   etiqueta: 'Registrar pago',
@@ -46,6 +53,13 @@ const AGENDA: ElementoMenu = {
   icono: CalendarDays,
 }
 
+const HISTORIA_CLINICA: ElementoMenu = {
+  ruta: '/historia-clinica',
+  etiqueta: 'Historia clínica',
+  descripcion: 'Historial de cada paciente y exportación a PDF',
+  icono: ClipboardList,
+}
+
 const REGISTRAR_USUARIO: ElementoMenu = {
   ruta: '/usuario/nuevo',
   etiqueta: 'Registrar usuario',
@@ -55,10 +69,10 @@ const REGISTRAR_USUARIO: ElementoMenu = {
 }
 
 /** Opciones del menú lateral, en orden. Para agregar una pantalla, súmala aquí y en App.tsx. */
-export const ELEMENTOS_MENU: ElementoMenu[] = [REGISTRAR_PACIENTE, PAGOS, AGENDAR_CITA, AGENDA, REGISTRAR_USUARIO]
+export const ELEMENTOS_MENU: ElementoMenu[] = [REGISTRAR_PACIENTE, PAGOS, VENTAS, AGENDAR_CITA, AGENDA, HISTORIA_CLINICA, REGISTRAR_USUARIO]
 
 /** Accesos de la pantalla de inicio: el menú más atajos a las acciones más frecuentes. */
-export const ACCESOS_INICIO: ElementoMenu[] = [REGISTRAR_PACIENTE, REGISTRAR_PAGO, PAGOS, AGENDAR_CITA, AGENDA, REGISTRAR_USUARIO]
+export const ACCESOS_INICIO: ElementoMenu[] = [REGISTRAR_PACIENTE, REGISTRAR_PAGO, PAGOS, VENTAS, AGENDAR_CITA, AGENDA, HISTORIA_CLINICA, REGISTRAR_USUARIO]
 
 /** Deja solo las opciones que el rol puede usar. */
 export const visiblesPara = (elementos: ElementoMenu[], rol: string | null) =>

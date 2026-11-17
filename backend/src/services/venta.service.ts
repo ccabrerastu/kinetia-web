@@ -8,12 +8,12 @@ import {
   clasificar,
   obtenerPrecios,
   validarComprobante,
+  obtenerMedioPago,
   validarConvenio,
   validarMonto,
   validarOrigenDelPaquete,
   validarPatologias,
   validarPrimeraCita,
-  type MedioPago,
   type OrigenPrecio,
   type Paquete,
 } from './venta.validaciones'
@@ -28,22 +28,17 @@ export async function registrar(datos: CrearVentaDto, comprobante: Express.Multe
       'El paquete no existe o está inactivo',
     )
     const origenPrecio = await tx.exigir<OrigenPrecio>(
-      'SELECT idOrigenPrecio, requiere_convenio, es_precio_lista FROM tbOrigenPrecio WHERE idOrigenPrecio = ? AND activo = 1',
+      'SELECT idOrigenPrecio, requiere_convenio, es_precio_lista, es_canje FROM tbOrigenPrecio WHERE idOrigenPrecio = ? AND activo = 1',
       [datos.idOrigenPrecio],
       'El origen del precio no existe',
     )
-    const medioPago = await tx.exigir<MedioPago>(
-      'SELECT requiere_comprobante FROM tbMedioPago WHERE idMedioPago = ? AND activo = 1',
-      [datos.idMedioPago],
-      'El medio de pago no existe',
-    )
-
     validarOrigenDelPaquete(paquete, origenPrecio)
+    const medioPago = await obtenerMedioPago(tx, origenPrecio, datos.idMedioPago)
     const { tipo, origen } = await clasificar(tx, datos, paquete)
     await validarConvenio(tx, origenPrecio, datos.idConvenio)
     const archivo = await validarComprobante(medioPago, comprobante)
     const precios = await obtenerPrecios(tx, paquete.idPaquete, origenPrecio.idOrigenPrecio)
-    validarMonto(tipo, paquete, origen, precios.precioAplicado, datos.montoPagado)
+    validarMonto(tipo, paquete, origen, origenPrecio, precios.precioAplicado, datos.montoPagado)
     await validarPrimeraCita(tx, tipo, datos)
     const patologias = await validarPatologias(tx, tipo, datos)
 
@@ -59,7 +54,7 @@ export async function registrar(datos: CrearVentaDto, comprobante: Express.Multe
         idOrigenPrecio: datos.idOrigenPrecio,
         idConvenio: datos.idConvenio ?? null,
         monto_pagado: datos.montoPagado,
-        idMedioPago: datos.idMedioPago,
+        idMedioPago: datos.idMedioPago ?? null,
         comprobante_nombre_original: archivo ? nombreOriginal(archivo) : null,
         comprobante_nombre_alojamiento: archivo?.filename ?? null,
         idUsuarioRegistro: idUsuario,

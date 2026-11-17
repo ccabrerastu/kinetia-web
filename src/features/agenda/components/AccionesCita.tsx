@@ -6,6 +6,7 @@ import { marcarAsistencia } from '@/features/citas/citas.api'
 import type { Asistencia, CitaDeAgenda } from '@/features/citas/types'
 import { ApiError } from '@/lib/api'
 import { formatearHora, horaActual, hoyISO } from '@/lib/texto'
+import { AsistioDialogo } from './AsistioDialogo'
 import { CancelarCitaDialogo } from './CancelarCitaDialogo'
 import { ReprogramarCitaDialogo } from './ReprogramarCitaDialogo'
 
@@ -19,7 +20,7 @@ interface AccionesCitaProps {
 /** "AAAA-MM-DD HH:MM" se compara como texto: solo después de la hora de la cita se puede marcar la asistencia. */
 const yaEsHora = ({ fecha, hora }: CitaDeAgenda) => `${fecha} ${formatearHora(hora)}` <= `${hoyISO()} ${horaActual()}`
 
-type Ventana = 'cancelar' | 'reprogramar'
+type Ventana = 'cancelar' | 'reprogramar' | 'asistio'
 
 /**
  * Lo que se puede hacer con una cita programada: reprogramarla o cancelarla (hasta 1 hora antes),
@@ -36,12 +37,13 @@ export function AccionesCita({ cita, catalogos, alCambiar }: AccionesCitaProps) 
     if (!abierta) setVentana(null)
   }
 
-  const marcar = async (estado: Asistencia) => {
-    setMarcando(estado)
+  /** "No asistió" se marca con un toque; "Asistió" abre una ventana para la observación de la sesión. */
+  const marcarNoAsistio = async () => {
+    setMarcando('no_asistio')
     setError(null)
     try {
-      const { sesionGratisGanada } = await marcarAsistencia(cita.idCita, estado)
-      alCambiar(sesionGratisGanada ? `${cita.paciente} ganó una sesión gratis.` : undefined)
+      await marcarAsistencia(cita.idCita, 'no_asistio')
+      alCambiar()
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Ocurrió un error inesperado. Inténtalo de nuevo.')
       setMarcando(null)
@@ -82,22 +84,17 @@ export function AccionesCita({ cita, catalogos, alCambiar }: AccionesCitaProps) 
   return (
     <div className="mt-3 space-y-2">
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" loading={marcando === 'asistio'} disabled={marcando !== null} onClick={() => marcar('asistio')}>
+        <Button size="sm" disabled={marcando !== null} onClick={() => setVentana('asistio')}>
           <Check className="size-4" aria-hidden />
           Asistió
         </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          loading={marcando === 'no_asistio'}
-          disabled={marcando !== null}
-          onClick={() => marcar('no_asistio')}
-        >
+        <Button size="sm" variant="outline" loading={marcando === 'no_asistio'} disabled={marcando !== null} onClick={marcarNoAsistio}>
           <X className="size-4" aria-hidden />
           No asistió
         </Button>
       </div>
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
+      <AsistioDialogo cita={cita} open={ventana === 'asistio'} onOpenChange={cerrarVentana} alMarcar={alCambiar} />
     </div>
   )
 }

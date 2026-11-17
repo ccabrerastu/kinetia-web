@@ -16,8 +16,9 @@ export function aSolicitud(
     idPaquete: Number(valores.idPaquete),
     idOrigenPrecio: Number(valores.idOrigenPrecio),
     idConvenio: contexto.requiereConvenio ? Number(valores.idConvenio) : undefined,
-    montoPagado: Number(valores.montoPagado),
-    idMedioPago: Number(valores.idMedioPago),
+    // Un canje no se cobra ni lleva medio de pago.
+    montoPagado: contexto.esCanje ? 0 : Number(valores.montoPagado),
+    idMedioPago: contexto.esCanje ? undefined : Number(valores.idMedioPago),
   }
   if (abono) return { ...comun, idVentaOrigen: abono.idVenta }
 

@@ -28,8 +28,8 @@ export const agendarCita = (solicitud: SolicitudCita) =>
 export const cancelarCita = (idCita: number, solicitud: SolicitudCancelacion) =>
   apiFetch<{ idCita: number }>(`/citas/${idCita}/cancelar`, { method: 'POST', body: solicitud })
 
-export const marcarAsistencia = (idCita: number, estado: Asistencia) =>
-  apiFetch<AsistenciaMarcada>(`/citas/${idCita}/asistencia`, { method: 'PATCH', body: { estado } })
+export const marcarAsistencia = (idCita: number, estado: Asistencia, observacion?: string) =>
+  apiFetch<AsistenciaMarcada>(`/citas/${idCita}/asistencia`, { method: 'PATCH', body: { estado, observacion } })
 
 export const reprogramarCita = (idCita: number, horario: Pick<SolicitudCita, 'idFisioterapeuta' | 'fecha' | 'hora'>) =>
   apiFetch<CitaDeAgenda>(`/citas/${idCita}/reprogramar`, { method: 'POST', body: horario })

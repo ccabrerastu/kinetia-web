@@ -8,6 +8,7 @@ import { ROLES } from '../config/negocio'
 import { autenticar, autorizar } from '../middlewares/auth'
 import authRoutes from './auth.routes'
 import citaRoutes from './cita.routes'
+import historiaRoutes from './historia.routes'
 import pacienteRoutes from './paciente.routes'
 import ventaRoutes from './venta.routes'
 
@@ -23,6 +24,7 @@ router.get('/catalogos', catalogo.obtener)
 router.use('/pacientes', pacienteRoutes)
 router.use('/ventas', ventaRoutes)
 router.use('/citas', citaRoutes)
+router.use('/historia-clinica', historiaRoutes)
 
 // Solo administrador
 router.get('/usuarios', autorizar(ROLES.ADMIN), usuario.listar)

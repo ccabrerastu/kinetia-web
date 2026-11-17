@@ -16,7 +16,7 @@ export function PagoPendienteItem({ pendiente }: { pendiente: PagoPendiente }) {
           {paciente} <span className="font-normal text-muted-foreground">· {codigoPaciente}</span>
         </p>
         <p className="text-sm text-muted-foreground">
-          {paquetePagado} · {formatearFecha(fechaVenta.slice(0, 10))}
+          <strong className="font-bold text-foreground">{paquetePagado}</strong> · {formatearFecha(fechaVenta.slice(0, 10))}
         </p>
         <a
           href={`tel:${telefono}`}

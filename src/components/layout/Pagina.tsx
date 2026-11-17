@@ -15,10 +15,12 @@ interface PaginaProps {
   children: ReactNode
 }
 
+const ANCHO_MAXIMO = { normal: 'max-w-3xl', amplio: 'max-w-6xl' } as const
+
 /** Cuerpo estándar de las pantallas internas: ancho máximo, márgenes y encabezado. */
 export function Pagina({ titulo, descripcion, acciones, volverA, ancho = 'normal', children }: PaginaProps) {
   return (
-    <div className={cn('mx-auto w-full px-4 py-6 sm:px-6 lg:py-10', ancho === 'amplio' ? 'max-w-6xl' : 'max-w-3xl')}>
+    <div className={cn('mx-auto w-full px-4 py-6 sm:px-6 lg:py-10', ANCHO_MAXIMO[ancho])}>
       {volverA && (
         <Link
           to={volverA.ruta}

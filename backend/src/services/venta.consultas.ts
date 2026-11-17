@@ -2,6 +2,9 @@ import path from 'node:path'
 import { db } from '../config/db'
 import { COMPROBANTES_DIR } from '../config/upload'
 import { AppError } from '../errors/AppError'
+import type { BusquedaDto, BusquedaPaginadaDto } from '../schemas/comunes.schema'
+import { filtroBusqueda } from '../utils/busqueda'
+import { paginar } from '../utils/paginacion'
 
 export function obtenerPorId(idVenta: number) {
   return db.exigir(
@@ -17,7 +20,7 @@ export function obtenerPorId(idVenta: number) {
      JOIN tbPaciente pa ON pa.idPaciente = v.idPaciente
      JOIN tbPaquete pq ON pq.idPaquete = v.idPaquete
      JOIN tbOrigenPrecio o ON o.idOrigenPrecio = v.idOrigenPrecio
-     JOIN tbMedioPago m ON m.idMedioPago = v.idMedioPago
+     LEFT JOIN tbMedioPago m ON m.idMedioPago = v.idMedioPago
      WHERE v.idVenta = ?`,
     [idVenta],
     'Venta no encontrada',
@@ -52,4 +55,23 @@ export function pagosPendientes(idPaciente?: number) {
      ORDER BY p.fecha_venta`,
     idPaciente === undefined ? [] : [idPaciente],
   )
+}
+
+/** Todos los pagos (cada venta y cada abono), los más recientes primero, de a 12; se busca por paciente o DNI. */
+export async function listarResumen({ buscar, pagina }: BusquedaPaginadaDto) {
+  const filtro = filtroBusqueda(buscar, ['paciente', 'dni'])
+  const [{ total }] = await db.select<{ total: number }>(`SELECT COUNT(*) AS total FROM vwVentaResumen WHERE ${filtro.sql}`, filtro.params)
+  const { offset, resumen } = paginar(total, pagina)
+  const ventas = await db.select(
+    `SELECT * FROM vwVentaResumen WHERE ${filtro.sql} ORDER BY fecha_venta DESC, idVenta DESC LIMIT ? OFFSET ?`,
+    [...filtro.params, resumen.porPagina, offset],
+  )
+  return { ventas, ...resumen }
+}
+
+/** Todos los pagos que coinciden con la búsqueda, sin paginar, los más recientes primero (para exportarlos a Excel). */
+export async function listarTodos({ buscar }: BusquedaDto) {
+  const filtro = filtroBusqueda(buscar, ['paciente', 'dni'])
+  const ventas = await db.select(`SELECT * FROM vwVentaResumen WHERE ${filtro.sql} ORDER BY fecha_venta DESC, idVenta DESC`, filtro.params)
+  return { ventas }
 }

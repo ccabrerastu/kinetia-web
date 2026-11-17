@@ -92,7 +92,7 @@ export const esquemas: Record<string, Objeto> = {
 
   CrearVenta: {
     type: 'object',
-    required: ['idPaciente', 'idPaquete', 'idOrigenPrecio', 'montoPagado', 'idMedioPago'],
+    required: ['idPaciente', 'idPaquete', 'idOrigenPrecio', 'montoPagado'],
     description:
       'Pago de un paquete. Una venta nueva pide `idPatologias` y `primeraCita`; un abono (2.º o 3.º) pide `idVentaOrigen` y nada de eso.',
     properties: {
@@ -101,8 +101,8 @@ export const esquemas: Record<string, Objeto> = {
       idVentaOrigen: { ...id, description: 'Solo en un abono (2.º o 3.º): la venta del primer abono.' },
       idOrigenPrecio: { ...id, description: 'Precio de lista, convenio, socio o promoción.' },
       idConvenio: { ...id, description: 'Obligatorio si el origen del precio es un convenio.' },
-      montoPagado: { ...numero(225), minimum: 0, exclusiveMinimum: true, description: 'Mayor a 0.' },
-      idMedioPago: id,
+      montoPagado: { ...numero(225), minimum: 0, description: 'Mayor a 0; en un canje es 0.' },
+      idMedioPago: { ...id, description: 'Obligatorio, salvo en un canje (no hay pago).' },
       idPatologias: { type: 'array', items: id, description: 'Motivos de consulta (ventas nuevas).' },
       motivoOtros: { type: 'string', description: 'Detalle si se marcó "Otros".', example: 'Dolor al cargar peso' },
       primeraCita: {
@@ -127,7 +127,7 @@ export const esquemas: Record<string, Objeto> = {
       precioLista: numero(450),
       precioAplicado: numero(450),
       montoPagado: numero(225),
-      medioPago: texto('Efectivo'),
+      medioPago: { ...texto('Efectivo'), nullable: true, description: 'null en un canje (no hay pago).' },
       tieneComprobante: marca('1 si se subió comprobante.'),
       creadoEn: texto('2026-11-01 16:07:21'),
       numeroAbono: { type: 'integer', nullable: true, description: 'Solo en un abono: 2 = segundo, 3 = tercero.' },
@@ -153,6 +153,88 @@ export const esquemas: Record<string, Objeto> = {
     },
   },
 
+  ResumenVenta: {
+    type: 'object',
+    properties: {
+      idVenta: id, codigoVenta: texto('V0001'), idVentaOrigen: { ...id, nullable: true, description: 'En un abono: la venta que lo originó.' }, fechaVenta: texto('2026-11-01 16:07:21'),
+      idPaciente: id, codigoPaciente: texto('P0001'), dni: texto('45612378'), paciente: texto('Ana Torres'),
+      paquete: texto('Paquete de 10 sesiones primer abono'), origenPrecio: texto('Precio regular'), convenio: { type: 'string', nullable: true },
+      esCanje: marca('1 si fue un canje (S/ 0).'),
+      precioAplicado: { ...numero(450), nullable: true }, precioLista: { ...numero(450), nullable: true }, descuento: { ...numero(0), nullable: true },
+      montoPagado: { ...numero(175), description: 'Lo pagado en este pago.' },
+      cobrado: { ...numero(175), description: 'Lo acumulado de la venta hasta este pago.' },
+      saldoPendiente: { ...numero(275), nullable: true, description: 'Lo que faltaba cobrar en ese momento; null si no hay tarifa fija.' },
+      esUltimoPago: marca('1 si no hay un abono posterior: ahí queda el saldo vigente.'),
+      sesionesIncluidas: { type: 'integer', example: 10 }, sesionesUsadas: { type: 'integer', example: 2 }, sesionesPorUsar: { type: 'integer', example: 8 },
+      motivosConsulta: { type: 'string', nullable: true, example: 'Rodilla' },
+    },
+  },
+  ListaVentas: {
+    type: 'object',
+    properties: {
+      ventas: { type: 'array', items: ref('ResumenVenta') },
+      total: { type: 'integer', example: 37 }, pagina: { type: 'integer', example: 1 },
+      porPagina: { type: 'integer', example: 12 }, totalPaginas: { type: 'integer', example: 4 },
+    },
+  },
+  ListaHistoria: {
+    type: 'object',
+    properties: {
+      pacientes: { type: 'array', items: { type: 'object', properties: { idPaciente: id, codigo: texto('P0001'), nombres: texto('Ana'), apellidos: texto('Torres'), dni: texto('45612378') } } },
+      total: { type: 'integer', example: 37, description: 'Pacientes que coinciden con la búsqueda.' },
+      pagina: { type: 'integer', example: 1 },
+      porPagina: { type: 'integer', example: 12 },
+      totalPaginas: { type: 'integer', example: 4 },
+    },
+  },
+  HistoriaClinica: {
+    type: 'object',
+    properties: {
+      paciente: {
+        type: 'object',
+        description: 'Datos personales tal como se ingresaron al registrar al paciente.',
+        properties: {
+          idPaciente: id, codigo: texto('P0001'), nombres: texto('Ana'), apellidos: texto('Torres'), dni: texto('45612378'),
+          fechaNacimiento: fecha, telefono: texto('987654321'), genero: texto('femenino'), canalCaptacion: texto('Instagram'),
+          registradoPor: texto('admin-kinetia'), creadoEn: texto('2026-11-01 16:07:21'),
+        },
+      },
+      pagos: {
+        type: 'array',
+        description: 'Cada venta y cada abono, del más antiguo al más reciente.',
+        items: {
+          type: 'object',
+          properties: {
+            idVenta: id, codigoVenta: texto('V0001'), fechaPago: texto('2026-11-01 16:07:21'), paquete: texto('Paquete de 5 sesiones'),
+            sesionesPaquete: { type: 'integer', example: 5 }, numeroAbono: { type: 'integer', nullable: true, example: 2 },
+            origenPrecio: texto('Precio regular'), convenio: { type: 'string', nullable: true }, precioLista: numero(230), precioAplicado: numero(230),
+            montoPagado: numero(230), medioPago: texto('Efectivo'), tieneComprobante: marca('1 si subió comprobante.'),
+            motivosConsulta: { type: 'string', nullable: true, example: 'Rodilla, Hombro' }, motivoOtros: { type: 'string', nullable: true },
+            registradoPor: texto('admin-kinetia'),
+          },
+        },
+      },
+      sesiones: {
+        type: 'array',
+        description: 'Todas las citas, también las canceladas y reprogramadas, por fecha.',
+        items: {
+          type: 'object',
+          properties: {
+            idCita: id, fecha, hora: texto('09:00:00'), estado: { type: 'string', enum: ['programada', 'asistio', 'no_asistio', 'cancelada'] },
+            numeroSesion: { type: 'integer', example: 2 }, sesionesTotal: { type: 'integer', example: 5 }, codigoVenta: { ...texto('V0001'), nullable: true },
+            paquete: texto('Paquete de 5 sesiones'), fisioterapeuta: texto('Diana Berrospi'),
+            observacionSesion: { type: 'string', nullable: true }, motivoCancelacion: { type: 'string', nullable: true },
+            esReprogramacion: { type: 'integer', nullable: true }, reprogramadaAFecha: { ...fecha, nullable: true }, reprogramadaDeFecha: { ...fecha, nullable: true },
+            asistenciaMarcadaPor: { type: 'string', nullable: true }, registradoPor: texto('admin-kinetia'),
+          },
+        },
+      },
+      sesionGratis: {
+        type: 'object', nullable: true, description: 'Su sesión gratis, si la ganó.',
+        properties: { ganadaEn: texto('2026-11-01 10:00:00'), venceEn: fecha, canjeadaEl: { ...fecha, nullable: true } },
+      },
+    },
+  },
   ReprogramarCita: horarioCita,
   AgendarCita: {
     type: 'object',
@@ -174,6 +256,7 @@ export const esquemas: Record<string, Objeto> = {
       hora: texto('09:00:00'),
       estado: { type: 'string', enum: ['programada', 'asistio', 'no_asistio'] },
       numeroSesion: { type: 'integer', example: 2 },
+      observacionSesion: { type: 'string', nullable: true, description: 'Observaciones de la sesión, escritas al marcar que asistió.' },
       sesionesTotal: { type: 'integer', example: 10 },
       codigoVenta: { ...texto('V0001'), nullable: true },
       esSesionGratis: marca('1 si es la sesión gratis.'),
@@ -218,6 +301,9 @@ export const esquemas: Record<string, Objeto> = {
   AsistenciaCita: {
     type: 'object',
     required: ['estado'],
-    properties: { estado: { type: 'string', enum: ['asistio', 'no_asistio'] } },
+    properties: {
+      estado: { type: 'string', enum: ['asistio', 'no_asistio'] },
+      observacion: { type: 'string', maxLength: 500, description: 'Observaciones de la sesión (opcional).', example: 'Mejoró la movilidad del hombro' },
+    },
   },
 }

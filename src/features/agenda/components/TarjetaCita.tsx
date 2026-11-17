@@ -32,6 +32,12 @@ export function TarjetaCita({ cita, catalogos, alCambiar }: TarjetaCitaProps) {
           {cita.telefono}
         </span>
       </p>
+      {cita.observacionSesion && (
+        <p className="mt-2 text-sm whitespace-pre-line opacity-90">
+          <span className="font-semibold">Observaciones: </span>
+          {cita.observacionSesion}
+        </p>
+      )}
       <AccionesCita cita={cita} catalogos={catalogos} alCambiar={alCambiar} />
     </li>
   )

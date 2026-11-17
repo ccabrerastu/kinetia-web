@@ -30,6 +30,7 @@ export const cancelarCitaSchema = z.object({
 
 export const asistenciaCitaSchema = z.object({
   estado: z.enum(['asistio', 'no_asistio'], { error: 'El estado debe ser "asistio" o "no_asistio"' }),
+  observacion: textoOpcionalSchema('La observación', 500),
 })
 
 export const agendaSchema = z

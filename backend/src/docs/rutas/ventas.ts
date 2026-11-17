@@ -2,6 +2,19 @@ import { conSesion, errores, exito, lista, parametroQuery, parametroRuta, ref, t
 
 export const rutasVentas: Record<string, Objeto> = {
   '/api/ventas': {
+    get: {
+      tags: ['Pagos'],
+      summary: 'Lista de ventas (12 por página)',
+      description:
+        'Una fila por cada pago (cada venta y cada abono): lo pagado ahí, lo cobrado a esa fecha, el saldo pendiente, las sesiones usadas y por usar. ' +
+        'Las más recientes primero. Se puede buscar por nombre del paciente o DNI.',
+      security: conSesion,
+      parameters: [
+        parametroQuery('buscar', 'Nombre, apellido o DNI. Vacío = todas.', { type: 'string' }),
+        parametroQuery('pagina', 'Número de página, desde 1.', { type: 'integer', minimum: 1, default: 1 }),
+      ],
+      responses: { 200: exito('Una página de ventas', ref('ListaVentas')), ...errores(400, 401) },
+    },
     post: {
       tags: ['Pagos'],
       summary: 'Registrar un pago',
@@ -27,6 +40,19 @@ export const rutasVentas: Record<string, Objeto> = {
         },
       },
       responses: { 201: exito('Pago registrado', ref('Venta')), ...errores(400, 401, 404, 409) },
+    },
+  },
+  '/api/ventas/exportar': {
+    get: {
+      tags: ['Pagos'],
+      summary: 'Todos los pagos, sin paginar (para exportar a Excel)',
+      description: 'Los mismos datos de la lista de ventas, pero todos los que coinciden con la búsqueda. Los más recientes primero.',
+      security: conSesion,
+      parameters: [parametroQuery('buscar', 'Nombre, apellido o DNI. Vacío = todos.', { type: 'string' })],
+      responses: {
+        200: exito('Todos los pagos', { type: 'object', properties: { ventas: lista(ref('ResumenVenta')) } }),
+        ...errores(400, 401),
+      },
     },
   },
   '/api/ventas/pendientes': {
