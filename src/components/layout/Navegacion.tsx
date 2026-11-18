@@ -21,6 +21,8 @@ export function Navegacion({ alNavegar }: NavegacionProps) {
           <li key={ruta}>
             <NavLink
               to={ruta}
+              // Si otra opción cuelga de esta (/paciente y /paciente/nuevo), solo se marca con la ruta exacta
+              end={opciones.some((otra) => otra.ruta.startsWith(`${ruta}/`))}
               onClick={alNavegar}
               className={({ isActive }) =>
                 cn(

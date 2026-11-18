@@ -98,6 +98,14 @@ export interface ResumenVenta {
   cobrado: number
   /** Lo que faltaba cobrar en ese momento; null si no tiene tarifa fija. */
   saldoPendiente: number | null
+  /** Lo que falta hoy por cobrar de todo el paquete (igual en cada pago de la misma venta); null si no hay tarifa fija. */
+  saldoActual: number | null
+  /** Posición de este pago en el paquete: 1 = la venta, 2 = segundo abono... */
+  numeroPago: number
+  /** Cuántos pagos tiene el paquete en total. */
+  pagosDelPaquete: number
+  /** Código del último pago del paquete (el que lo completó, si ya está pagado). */
+  codigoUltimoPago: string
   /** 1 si no hay un abono posterior: ahí queda el saldo vigente. */
   esUltimoPago: number
   sesionesIncluidas: number

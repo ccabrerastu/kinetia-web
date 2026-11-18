@@ -53,6 +53,7 @@ export function etiquetaNumeroSesion(sesion: SesionHistorial): string {
 export function notasDeLaSesion(sesion: SesionHistorial): string[] {
   const notas: string[] = []
   if (sesion.observacionSesion) notas.push(sesion.observacionSesion)
+  if (sesion.esHorarioFijo) notas.push('Horario fijo')
   if (sesion.estado === 'cancelada') {
     if (sesion.esReprogramacion) {
       notas.push(sesion.cancelacionObs ?? 'Reprogramada')

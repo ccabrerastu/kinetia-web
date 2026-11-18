@@ -25,3 +25,6 @@ export const MAX_DIAS_AGENDA = 31
 
 /** Filas por página en las listas (historia clínica, ventas). */
 export const FILAS_POR_PAGINA = 12
+
+/** Tope de sesiones que un horario fijo puede agendar de una vez. */
+export const MAX_SESIONES_HORARIO_FIJO = 60

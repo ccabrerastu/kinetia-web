@@ -69,6 +69,17 @@ export async function listarResumen({ buscar, pagina }: BusquedaPaginadaDto) {
   return { ventas, ...resumen }
 }
 
+/** Los pagos de un paquete (la venta y sus abonos), en orden. Sirve cualquiera de sus pagos como punto de partida. */
+export async function pagosDelPaquete(idVenta: number) {
+  const raiz = await db.exigir<{ idRaiz: number }>(
+    'SELECT COALESCE(idVentaOrigen, idVenta) AS id_raiz FROM tbVenta WHERE idVenta = ?',
+    [idVenta],
+    'Venta no encontrada',
+  )
+  const { idRaiz } = raiz
+  return db.select('SELECT * FROM vwVentaResumen WHERE idVenta = ? OR idVentaOrigen = ? ORDER BY idVenta', [idRaiz, idRaiz])
+}
+
 /** Todos los pagos que coinciden con la búsqueda, sin paginar, los más recientes primero (para exportarlos a Excel). */
 export async function listarTodos({ buscar }: BusquedaDto) {
   const filtro = filtroBusqueda(buscar, ['paciente', 'dni'])

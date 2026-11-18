@@ -8,6 +8,7 @@ import HistoriaPacientePage from '@/features/historia/pages/HistoriaPacientePage
 import { AuthProvider } from '@/features/auth/context/AuthProvider'
 import LoginPage from '@/features/auth/pages/LoginPage'
 import RegistrarUsuarioPage from '@/features/usuarios/pages/RegistrarUsuarioPage'
+import PacientesPage from '@/features/pacientes/pages/PacientesPage'
 import RegistrarPacientePage from '@/features/pacientes/pages/RegistrarPacientePage'
 import PagosPage from '@/features/ventas/pages/PagosPage'
 import VentasPage from '@/features/ventas/pages/VentasPage'
@@ -27,6 +28,7 @@ export default function App() {
           <Route element={<RutaPrivada />}>
             <Route element={<AppLayout />}>
               <Route path="/" element={<InicioPage />} />
+              <Route path="/paciente" element={<PacientesPage />} />
               <Route path="/paciente/nuevo" element={<RegistrarPacientePage />} />
               <Route path="/agenda" element={<AgendaPage />} />
               <Route path="/cita/nueva" element={<AgendarCitaPage />} />

@@ -19,6 +19,9 @@ export const obtenerPagosPendientes = (idPaciente?: number) =>
 export const listarVentas = (buscar: string, pagina: number) =>
   apiFetch<ListaVentas>(`/ventas?buscar=${encodeURIComponent(buscar)}&pagina=${pagina}`)
 
+/** Los pagos de un paquete (la venta y sus abonos), con cualquiera de ellos como punto de partida. */
+export const obtenerPagosDelPaquete = (idVenta: number) => apiFetch<ResumenVenta[]>(`/ventas/${idVenta}/pagos`)
+
 /** Todos los pagos que coinciden con la búsqueda, sin paginar (para exportarlos a Excel). */
 export const listarTodasLasVentas = (buscar: string) =>
   apiFetch<{ ventas: ResumenVenta[] }>(`/ventas/exportar?buscar=${encodeURIComponent(buscar)}`).then((respuesta) => respuesta.ventas)

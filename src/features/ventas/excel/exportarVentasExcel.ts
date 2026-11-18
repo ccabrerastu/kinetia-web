@@ -3,7 +3,7 @@ import { cargarLogo, type LogoImagen } from '@/lib/cargarLogo'
 import { descargarArchivo } from '@/lib/descargar'
 import { mesCorto } from '@/lib/fechas'
 import { formatearFecha, horaActual, hoyISO } from '@/lib/texto'
-import { alertaDeLaVenta, estadoDeLaVenta, tipoDePrecio, type EstadoVenta } from '../resumen'
+import { alertaDeLaVenta, detalleDelEstado, estadoDeLaVenta, tipoDePrecio, type EstadoVenta } from '../resumen'
 import type { ResumenVenta } from '../types'
 
 // Colores en ARGB (el formato de Excel). El azul es el de la marca.
@@ -63,11 +63,11 @@ const COLUMNAS: ColumnaExcel[] = [
   { titulo: 'Sesiones incluidas', ancho: 11, valor: (v) => v.sesionesIncluidas, formato: '0', alinear: 'center' },
   { titulo: 'Monto pagado', ancho: 13, valor: (v) => v.montoPagado, formato: MONEDA, alinear: 'right' },
   { titulo: 'Cobrado a la fecha', ancho: 13, valor: (v) => v.cobrado, formato: MONEDA, alinear: 'right' },
-  { titulo: 'Saldo pendiente', ancho: 13, valor: (v) => v.saldoPendiente, formato: MONEDA, alinear: 'right' },
+  { titulo: 'Saldo tras el pago', ancho: 13, valor: (v) => v.saldoPendiente, formato: MONEDA, alinear: 'right' },
   { titulo: 'Sesiones usadas', ancho: 10, valor: (v) => v.sesionesUsadas, formato: '0', alinear: 'center' },
   { titulo: 'Sesiones por usar', ancho: 10, valor: (v) => v.sesionesPorUsar, formato: '0', alinear: 'center' },
   { titulo: 'Estado', ancho: 13, valor: estadoDeLaVenta, alinear: 'center' },
-  { titulo: 'Alerta', ancho: 26, valor: alertaDeLaVenta },
+  { titulo: 'Nota', ancho: 34, valor: (v) => alertaDeLaVenta(v) ?? detalleDelEstado(v) },
   { titulo: 'Motivo de consulta', ancho: 32, valor: (v) => v.motivosConsulta },
 ]
 
@@ -129,9 +129,9 @@ function resaltar(celda: Cell, columna: ColumnaExcel, venta: ResumenVenta) {
     const color = COLOR_ESTADO[estadoDeLaVenta(venta)]
     celda.fill = relleno(color.fondo)
     celda.font = { name: 'Calibri', size: 10, bold: true, color: { argb: color.texto } }
-  } else if (columna.titulo === 'Alerta' && alertaDeLaVenta(venta)) {
+  } else if (columna.titulo === 'Nota' && alertaDeLaVenta(venta)) {
     celda.font = { name: 'Calibri', size: 10, bold: true, color: { argb: ROJO } }
-  } else if (columna.titulo === 'Saldo pendiente' || columna.titulo === 'ID venta') {
+  } else if (columna.titulo === 'Saldo tras el pago' || columna.titulo === 'ID venta') {
     celda.font = { name: 'Calibri', size: 10, bold: true, color: { argb: TEXTO } }
   }
 }
@@ -174,13 +174,12 @@ function dibujarTotales(hoja: Worksheet, ventas: ResumenVenta[], ultimaFila: num
   hoja.getCell(fila, 1).alignment = { horizontal: 'left', vertical: 'middle', indent: 1 }
   hoja.getCell(fila, columnaPagado).value = { formula: `SUBTOTAL(109,${letraPagado}${FILA_ENCABEZADO + 1}:${letraPagado}${ultimaFila})`, result: pagado }
   hoja.getCell(fila, columnaPagado).numFmt = MONEDA
-  hoja.getCell(fila, indiceDe('Saldo pendiente')).value = porCobrar
-  hoja.getCell(fila, indiceDe('Saldo pendiente')).numFmt = MONEDA
+  hoja.getCell(fila, indiceDe('Saldo tras el pago')).value = porCobrar
+  hoja.getCell(fila, indiceDe('Saldo tras el pago')).numFmt = MONEDA
   hoja.getRow(fila).height = 26
 
   hoja.mergeCells(fila + 1, 1, fila + 1, COLUMNAS.length)
   const nota = hoja.getCell(fila + 1, 1)
-  nota.value = 'El saldo pendiente total suma solo el último pago de cada venta, que es donde el saldo sigue vigente.'
   nota.font = { name: 'Calibri', size: 9, italic: true, color: { argb: GRIS } }
   nota.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 }
 }

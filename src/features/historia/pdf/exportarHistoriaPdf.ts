@@ -1,7 +1,15 @@
+
 import type { jsPDF } from 'jspdf'
 import type { UserOptions } from 'jspdf-autotable'
+
 import { cargarLogo, type LogoImagen } from '@/lib/cargarLogo'
-import { formatearFecha, formatearSoles, horaActual, hoyISO } from '@/lib/texto'
+import {
+  formatearFecha,
+  formatearSoles,
+  horaActual,
+  hoyISO,
+} from '@/lib/texto'
+
 import {
   ETIQUETA_GENERO,
   etiquetaEstado,
@@ -15,174 +23,648 @@ import {
   notasDeLaSesion,
   origenDelPrecio,
 } from '../formato'
+
 import type { HistoriaClinica } from '../types'
 
-type Documento = jsPDF & { lastAutoTable?: { finalY: number } }
+type Documento = jsPDF & {
+  lastAutoTable?: {
+    finalY: number
+  }
+}
+
 type Color = [number, number, number]
 
-const AZUL: Color = [0, 18, 66] // el azul de la marca
+const AZUL: Color = [0, 18, 66]
 const GRIS: Color = [100, 108, 130]
+const AZUL_CLARO: Color = [239, 243, 250]
+const BLANCO: Color = [255, 255, 255]
+
 const MARGEN = 14
-const ALTO_ENCABEZADO = 20
+const ALTO_ENCABEZADO = 34
 const INICIO_CONTENIDO = ALTO_ENCABEZADO + 10
 const ESPACIO_PIE = 20
 
 const ESTILO_TABLA: Partial<UserOptions> = {
-  margin: { top: INICIO_CONTENIDO, bottom: ESPACIO_PIE, left: MARGEN, right: MARGEN },
-  styles: { font: 'helvetica', fontSize: 8, cellPadding: 1.8, textColor: [30, 30, 45], lineColor: [220, 224, 235], lineWidth: 0.1, valign: 'top' },
-  headStyles: { fillColor: AZUL, textColor: 255, fontStyle: 'bold' },
-  footStyles: { fillColor: [235, 238, 247], textColor: AZUL, fontStyle: 'bold' },
-  alternateRowStyles: { fillColor: [247, 248, 252] },
+  margin: {
+    top: INICIO_CONTENIDO,
+    bottom: ESPACIO_PIE,
+    left: MARGEN,
+    right: MARGEN,
+  },
+
+  styles: {
+    font: 'helvetica',
+    fontSize: 8,
+    cellPadding: 2.5,
+    textColor: [30, 30, 45],
+    lineColor: [220, 224, 235],
+    lineWidth: 0.15,
+    valign: 'middle',
+    overflow: 'linebreak',
+  },
+
+  headStyles: {
+    fillColor: AZUL,
+    textColor: BLANCO,
+    fontStyle: 'bold',
+    cellPadding: 3,
+  },
+
+  footStyles: {
+    fillColor: AZUL_CLARO,
+    textColor: AZUL,
+    fontStyle: 'bold',
+    cellPadding: 3,
+  },
+
+  alternateRowStyles: {
+    fillColor: [247, 248, 252],
+  },
+
+  showHead: 'everyPage',
 }
 
-/** Quita tildes y símbolos para armar el nombre del archivo. */
 const paraNombreDeArchivo = (texto: string) =>
   texto
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-zA-Z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .toLowerCase()
 
-/** Franja azul con el logo, el título y la fecha de exportación, en todas las páginas. */
-function dibujarEncabezados(doc: Documento, logo: LogoImagen, exportadoEl: string) {
-  const ancho = doc.internal.pageSize.getWidth()
-  const altoLogo = 7
-  for (let pagina = 1; pagina <= doc.getNumberOfPages(); pagina++) {
-    doc.setPage(pagina)
-    doc.setFillColor(...AZUL)
-    doc.rect(0, 0, ancho, ALTO_ENCABEZADO, 'F')
-    doc.addImage(logo.dataUrl, 'PNG', MARGEN, (ALTO_ENCABEZADO - altoLogo) / 2, (altoLogo * logo.ancho) / logo.alto, altoLogo)
-    doc.setTextColor(255, 255, 255)
-    doc.setFont('helvetica', 'bold').setFontSize(12)
-    doc.text('Historia clínica', ancho - MARGEN, 9, { align: 'right' })
-    doc.setFont('helvetica', 'normal').setFontSize(8)
-    doc.text(`Exportado el ${exportadoEl}`, ancho - MARGEN, 14.5, { align: 'right' })
-  }
+function anchoContenido(doc: Documento): number {
+  return doc.internal.pageSize.getWidth() - MARGEN * 2
 }
 
-/** Pie con el nombre del centro y "Página X de Y", en todas las páginas. */
-function dibujarPies(doc: Documento) {
-  const { width: ancho, height: alto } = doc.internal.pageSize
+function dibujarEncabezados(
+  doc: Documento,
+  logo: LogoImagen,
+  exportadoEl: string
+) {
+  const ancho = doc.internal.pageSize.getWidth()
   const total = doc.getNumberOfPages()
+
+  const altoLogo = 8
+  const anchoLogo = (altoLogo * logo.ancho) / logo.alto
+
   for (let pagina = 1; pagina <= total; pagina++) {
     doc.setPage(pagina)
-    doc.setDrawColor(220, 224, 235)
-    doc.line(MARGEN, alto - 13, ancho - MARGEN, alto - 13)
-    doc.setTextColor(...GRIS)
-    doc.setFont('helvetica', 'normal').setFontSize(8)
-    doc.text('Kinetia · Centro de terapia física y rehabilitación', MARGEN, alto - 8)
-    doc.text(`Página ${pagina} de ${total}`, ancho - MARGEN, alto - 8, { align: 'right' })
+
+    // Fondo azul institucional
+    doc.setFillColor(...AZUL)
+    doc.rect(
+      0,
+      0,
+      ancho,
+      ALTO_ENCABEZADO,
+      'F'
+    )
+
+    // Logo centrado
+    doc.addImage(
+      logo.dataUrl,
+      'PNG',
+      (ancho - anchoLogo) / 2,
+      5,
+      anchoLogo,
+      altoLogo
+    )
+
+    // Título principal
+    doc.setTextColor(...BLANCO)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(12)
+
+    doc.text(
+      'HISTORIA CLÍNICA',
+      ancho / 2,
+      19,
+      { align: 'center' }
+    )
+
+    // Nombre del centro
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(7)
+
+    doc.text(
+      'CENTRO DE TERAPIA FÍSICA Y REHABILITACIÓN',
+      ancho / 2,
+      23,
+      { align: 'center' }
+    )
+
+    // Fecha de exportación
+    doc.setFontSize(7)
+    doc.setTextColor(215, 223, 239)
+
+    doc.text(
+      `Exportado el ${exportadoEl}`,
+      ancho / 2,
+      29,
+      { align: 'center' }
+    )
   }
 }
 
-/** Título de una sección; si queda muy abajo en la página, pasa a la siguiente. Devuelve dónde empieza lo que sigue. */
-function tituloDeSeccion(doc: Documento, texto: string, y: number): number {
+function dibujarPies(doc: Documento) {
+  const { width: ancho, height: alto } =
+    doc.internal.pageSize
+
+  const total = doc.getNumberOfPages()
+
+  for (let pagina = 1; pagina <= total; pagina++) {
+    doc.setPage(pagina)
+
+    doc.setDrawColor(220, 224, 235)
+    doc.setLineWidth(0.3)
+
+    doc.line(
+      MARGEN,
+      alto - 14,
+      ancho - MARGEN,
+      alto - 14
+    )
+
+    doc.setTextColor(...GRIS)
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(7.5)
+
+    doc.text(
+      'KINETIA | Centro de terapia física y rehabilitación',
+      MARGEN,
+      alto - 8
+    )
+
+    doc.setTextColor(...AZUL)
+    doc.setFont('helvetica', 'bold')
+
+    doc.text(
+      `Página ${pagina} de ${total}`,
+      ancho - MARGEN,
+      alto - 8,
+      { align: 'right' }
+    )
+  }
+}
+
+function tituloDeSeccion(
+  doc: Documento,
+  texto: string,
+  y: number
+): number {
+  const ancho = doc.internal.pageSize.getWidth()
+  const alto = doc.internal.pageSize.getHeight()
+
   let arriba = y
-  if (arriba > doc.internal.pageSize.getHeight() - 45) {
+
+  if (arriba > alto - ESPACIO_PIE - 20) {
     doc.addPage()
     arriba = INICIO_CONTENIDO
   }
+
+  doc.setFillColor(...AZUL_CLARO)
+
+  doc.roundedRect(
+    MARGEN,
+    arriba - 5,
+    ancho - MARGEN * 2,
+    9,
+    1.5,
+    1.5,
+    'F'
+  )
+
+  doc.setFillColor(...AZUL)
+
+  doc.roundedRect(
+    MARGEN,
+    arriba - 5,
+    1.5,
+    9,
+    0.5,
+    0.5,
+    'F'
+  )
+
   doc.setTextColor(...AZUL)
-  doc.setFont('helvetica', 'bold').setFontSize(11)
-  doc.text(texto, MARGEN, arriba)
-  return arriba + 3
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(9)
+
+  doc.text(
+    texto.toUpperCase(),
+    MARGEN + 5,
+    arriba + 1
+  )
+
+  return arriba + 9
 }
 
-function textoSuave(doc: Documento, texto: string, y: number): number {
+function textoSuave(
+  doc: Documento,
+  texto: string,
+  y: number
+): number {
+  const alto = doc.internal.pageSize.getHeight()
+  const lineas = doc.splitTextToSize(
+    texto,
+    anchoContenido(doc)
+  )
+
+  const altoLinea = 4.2
+
+  let posicion = y + 4
+
   doc.setTextColor(...GRIS)
-  doc.setFont('helvetica', 'normal').setFontSize(9)
-  doc.text(texto, MARGEN, y + 4)
-  return y + 8
-}
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(9)
 
-/** Genera el PDF de la historia clínica y lo descarga. */
-export async function exportarHistoriaPdf({ paciente, pagos, sesiones, sesionGratis }: HistoriaClinica) {
-  const [{ jsPDF: JsPdf }, { default: autoTable }, logo] = await Promise.all([import('jspdf'), import('jspdf-autotable'), cargarLogo()])
-  const doc = new JsPdf({ unit: 'mm', format: 'a4' }) as Documento
-  const dibujarTabla = (opciones: UserOptions): number => {
-    autoTable(doc, { ...ESTILO_TABLA, ...opciones })
-    return (doc.lastAutoTable?.finalY ?? opciones.startY) as number
+  for (const linea of lineas) {
+    if (posicion > alto - ESPACIO_PIE - 8) {
+      doc.addPage()
+      posicion = INICIO_CONTENIDO
+    }
+
+    doc.text(linea, MARGEN, posicion)
+    posicion += altoLinea
   }
 
-  // ---- paciente
-  doc.setTextColor(...AZUL)
-  doc.setFont('helvetica', 'bold').setFontSize(16)
-  doc.text(nombreCompleto(paciente), MARGEN, INICIO_CONTENIDO)
-  doc.setTextColor(...GRIS)
-  doc.setFont('helvetica', 'normal').setFontSize(9)
-  doc.text(`Código ${paciente.codigo} · DNI ${paciente.dni}`, MARGEN, INICIO_CONTENIDO + 5.5)
+  return posicion
+}
 
-  // ---- datos personales (cuatro columnas: etiqueta, dato, etiqueta, dato)
-  let y = tituloDeSeccion(doc, 'Datos personales', INICIO_CONTENIDO + 15)
+export async function exportarHistoriaPdf({
+  paciente,
+  pagos,
+  sesiones,
+  sesionGratis,
+}: HistoriaClinica) {
+
+  const [
+    { jsPDF: JsPdf },
+    { default: autoTable },
+    logo,
+  ] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+    cargarLogo(),
+  ])
+
+  const doc = new JsPdf({
+    unit: 'mm',
+    format: 'a4',
+  }) as Documento
+  const dibujarTabla = (
+    opciones: UserOptions
+  ): number => {
+    autoTable(doc, {
+      ...ESTILO_TABLA,
+      ...opciones,
+    })
+
+    return (
+      doc.lastAutoTable?.finalY ??
+      (opciones.startY || INICIO_CONTENIDO)
+    )
+  }
+
+  doc.setTextColor(...AZUL)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(16)
+
+  doc.text(
+    nombreCompleto(paciente).toUpperCase(),
+    MARGEN,
+    INICIO_CONTENIDO
+  )
+
+  doc.setTextColor(...GRIS)
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(9)
+
+  doc.text(
+    `Código: ${paciente.codigo}  |  DNI: ${paciente.dni}`,
+    MARGEN,
+    INICIO_CONTENIDO + 6
+  )
+
+  doc.setDrawColor(220, 224, 235)
+
+  doc.line(
+    MARGEN,
+    INICIO_CONTENIDO + 10,
+    doc.internal.pageSize.getWidth() - MARGEN,
+    INICIO_CONTENIDO + 10
+  )
+
+  let y = tituloDeSeccion(
+    doc,
+    '01 · Datos personales',
+    INICIO_CONTENIDO + 17
+  )
+
   const datos: [string, string][] = [
     ['Nombres', paciente.nombres],
     ['Apellidos', paciente.apellidos],
     ['DNI', paciente.dni],
-    ['Fecha de nacimiento', fechaNacimientoConEdad(paciente.fechaNacimiento)],
+    [
+      'Fecha de nacimiento',
+      fechaNacimientoConEdad(paciente.fechaNacimiento),
+    ],
     ['Género', ETIQUETA_GENERO[paciente.genero]],
     ['Teléfono', paciente.telefono],
     ['¿Cómo se enteró?', paciente.canalCaptacion],
     ['Registrado por', paciente.registradoPor],
   ]
-  const filasDatos = Array.from({ length: datos.length / 2 }, (_, i) => [...datos[i * 2], ...datos[i * 2 + 1]])
+
+  const filasDatos = Array.from(
+    { length: Math.ceil(datos.length / 2) },
+    (_, i) => {
+      const primera = datos[i * 2]
+      const segunda = datos[i * 2 + 1]
+
+      return [
+        primera[0],
+        primera[1],
+        segunda?.[0] ?? '',
+        segunda?.[1] ?? '',
+      ]
+    }
+  )
+
   y = dibujarTabla({
     startY: y,
     theme: 'plain',
     body: filasDatos,
-    columnStyles: { 0: { fontStyle: 'bold', textColor: GRIS, cellWidth: 34 }, 1: { cellWidth: 57 }, 2: { fontStyle: 'bold', textColor: GRIS, cellWidth: 34 }, 3: { cellWidth: 57 } },
+
+    styles: {
+      fontSize: 8.5,
+      cellPadding: 3,
+      minCellHeight: 8,
+    },
+
+    columnStyles: {
+      0: {
+        fontStyle: 'bold',
+        textColor: GRIS,
+        cellWidth: 34,
+      },
+      1: {
+        cellWidth: 57,
+      },
+      2: {
+        fontStyle: 'bold',
+        textColor: GRIS,
+        cellWidth: 34,
+      },
+      3: {
+        cellWidth: 57,
+      },
+    },
   })
 
-  // ---- pagos
-  y = tituloDeSeccion(doc, 'Pagos', y + 9)
+  y = tituloDeSeccion(
+    doc,
+    '02 · Historial de pagos',
+    y + 9
+  )
+
   if (pagos.length === 0) {
-    y = textoSuave(doc, 'Todavía no tiene pagos.', y)
+    y = textoSuave(
+      doc,
+      'Todavía no tiene pagos registrados.',
+      y
+    )
   } else {
-    const total = pagos.reduce((suma, pago) => suma + pago.montoPagado, 0)
+
+    // Suma de pagos
+    const total = pagos.reduce(
+      (suma, pago) => suma + pago.montoPagado,
+      0
+    )
+
     y = dibujarTabla({
       startY: y,
-      head: [['Fecha de pago', 'Venta', 'Paquete', 'Precio', 'Monto', 'Medio de pago', 'Registró']],
+
+      head: [[
+        'Fecha de pago',
+        'Venta',
+        'Paquete',
+        'Precio',
+        'Monto pagado',
+        'Medio de pago',
+        'Registró',
+      ]],
+
       body: pagos.map((pago) => [
         fechaDelPago(pago),
+
         pago.codigoVenta,
-        motivoDeConsulta(pago) ? `${pago.paquete}\nMotivo: ${motivoDeConsulta(pago)}` : pago.paquete,
+
+        motivoDeConsulta(pago)
+          ? `${pago.paquete}\nMotivo: ${motivoDeConsulta(pago)}`
+          : pago.paquete,
+
         origenDelPrecio(pago),
+
         formatearSoles(pago.montoPagado),
+
         pago.medioPago,
+
         pago.registradoPor,
       ]),
-      foot: [['', '', '', 'Total pagado', formatearSoles(total), '', '']],
+
+      foot: [[
+        '',
+        '',
+        '',
+        'TOTAL PAGADO',
+        formatearSoles(total),
+        '',
+        '',
+      ]],
+
       showFoot: 'lastPage',
-      columnStyles: { 0: { cellWidth: 26 }, 1: { cellWidth: 15 }, 4: { cellWidth: 19, halign: 'right' }, 5: { cellWidth: 24 }, 6: { cellWidth: 20 } },
+
+      columnStyles: {
+        0: {
+          cellWidth: 26,
+        },
+        1: {
+          cellWidth: 15,
+        },
+        4: {
+          cellWidth: 22,
+          halign: 'right',
+          fontStyle: 'bold',
+        },
+        5: {
+          cellWidth: 24,
+        },
+        6: {
+          cellWidth: 20,
+        },
+      },
+
+      headStyles: {
+        fontSize: 7,
+      },
+
+      bodyStyles: {
+        minCellHeight: 8,
+      },
     })
   }
 
-  // ---- sesiones
-  y = tituloDeSeccion(doc, 'Sesiones', y + 9)
+  y = tituloDeSeccion(
+    doc,
+    '03 · Registro de sesiones',
+    y + 9
+  )
+
   if (sesiones.length === 0) {
-    y = textoSuave(doc, 'Todavía no tiene sesiones.', y)
+    y = textoSuave(
+      doc,
+      'Todavía no tiene sesiones registradas.',
+      y
+    )
   } else {
+
     y = dibujarTabla({
       startY: y,
-      head: [['Fecha', 'Hora', 'Sesión', 'Atendió', 'Estado', 'Observaciones']],
+
+      head: [[
+        'Fecha',
+        'Hora',
+        'Sesión',
+        'Atendió',
+        'Estado',
+        'Observaciones',
+      ]],
+
       body: sesiones.map((sesion) => [
         fechaDeLaSesion(sesion),
+
         horaDeLaSesion(sesion),
-        sesion.codigoVenta ? `${etiquetaNumeroSesion(sesion)}\n${sesion.codigoVenta}` : etiquetaNumeroSesion(sesion),
+
+        sesion.codigoVenta
+          ? `${etiquetaNumeroSesion(sesion)}\n${sesion.codigoVenta}`
+          : etiquetaNumeroSesion(sesion),
+
         sesion.fisioterapeuta,
+
         etiquetaEstado(sesion),
+
         notasDeLaSesion(sesion).join('\n') || '-',
       ]),
-      columnStyles: { 0: { cellWidth: 20 }, 1: { cellWidth: 13 }, 2: { cellWidth: 21 }, 3: { cellWidth: 30 }, 4: { cellWidth: 23 } },
+
+      columnStyles: {
+        0: {
+          cellWidth: 20,
+        },
+        1: {
+          cellWidth: 15,
+        },
+        2: {
+          cellWidth: 23,
+        },
+        3: {
+          cellWidth: 30,
+        },
+        4: {
+          cellWidth: 23,
+        },
+      },
+
+      headStyles: {
+        fontSize: 7.5,
+      },
+
+      bodyStyles: {
+        minCellHeight: 9,
+        valign: 'middle',
+      },
     })
   }
 
   if (sesionGratis) {
-    const detalle = sesionGratis.canjeadaEl ? `la canjeó el ${formatearFecha(sesionGratis.canjeadaEl)}` : `puede canjearla hasta el ${formatearFecha(sesionGratis.venceEn)}`
-    textoSuave(doc, `Ganó una sesión gratis: ${detalle}.`, y + 4)
+
+    const detalle = sesionGratis.canjeadaEl
+      ? `la canjeó el ${formatearFecha(sesionGratis.canjeadaEl)}`
+      : `puede canjearla hasta el ${formatearFecha(sesionGratis.venceEn)}`
+
+    y = tituloDeSeccion(
+      doc,
+      '04 · Beneficios',
+      y + 9
+    )
+
+    // Caja informativa
+    const ancho = anchoContenido(doc)
+
+    const texto = `Ganó una sesión gratis: ${detalle}.`
+
+    const lineas = doc.splitTextToSize(
+      texto,
+      ancho - 12
+    )
+
+    const altoCaja = Math.max(
+      14,
+      lineas.length * 4.5 + 8
+    )
+
+    const altoPagina = doc.internal.pageSize.getHeight()
+
+    if (y + altoCaja > altoPagina - ESPACIO_PIE - 5) {
+      doc.addPage()
+      y = INICIO_CONTENIDO
+    }
+
+    doc.setFillColor(...AZUL_CLARO)
+
+    doc.roundedRect(
+      MARGEN,
+      y,
+      ancho,
+      altoCaja,
+      2,
+      2,
+      'F'
+    )
+
+    doc.setFillColor(...AZUL)
+
+    doc.roundedRect(
+      MARGEN,
+      y,
+      1.5,
+      altoCaja,
+      0.5,
+      0.5,
+      'F'
+    )
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(9)
+    doc.setTextColor(...AZUL)
+
+    doc.text(
+      lineas,
+      MARGEN + 6,
+      y + 8
+    )
   }
 
-  dibujarEncabezados(doc, logo, `${formatearFecha(hoyISO())} ${horaActual()}`)
+  const exportadoEl = `${formatearFecha(hoyISO())} ${horaActual()}`
+
+  dibujarEncabezados(
+    doc,
+    logo,
+    exportadoEl
+  )
+
   dibujarPies(doc)
-  doc.save(`historia-clinica-${paciente.codigo}-${paraNombreDeArchivo(paciente.apellidos)}.pdf`)
+
+  doc.save(
+    `historia-clinica-${paciente.codigo}-${paraNombreDeArchivo(paciente.apellidos)}.pdf`
+  )
 }

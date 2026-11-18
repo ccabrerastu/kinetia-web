@@ -22,6 +22,22 @@ export const rutasPacientes: Record<string, Objeto> = {
       responses: { 201: exito('Paciente registrado', ref('Paciente')), ...errores(400, 401, 409) },
     },
   },
+  '/api/pacientes/resumen': {
+    get: {
+      tags: ['Pacientes'],
+      summary: 'Lista de pacientes con su resumen (cómo llegó, pagos y estado)',
+      description:
+        'De a 12 por página, los más recientes primero. Estado: "Sin pagos" (aún no compra), "En tratamiento" (cita programada o sesión en los últimos 30 días) ' +
+        'o "Inactivo" (compró pero lleva más de 30 días sin sesiones ni citas por venir).',
+      security: conSesion,
+      parameters: [
+        parametroQuery('buscar', 'Nombre, apellido o DNI. Vacío = todos.', { type: 'string' }),
+        parametroQuery('pagina', 'Número de página (empieza en 1).', { type: 'integer', minimum: 1, default: 1 }),
+        parametroQuery('estado', 'Solo los pacientes de ese estado.', { type: 'string', enum: ['En tratamiento', 'Inactivo', 'Sin pagos'] }),
+      ],
+      responses: { 200: exito('Una página de pacientes', ref('ListaPacientes')), ...errores(400, 401) },
+    },
+  },
   '/api/pacientes/{idPaciente}': {
     get: {
       tags: ['Pacientes'],

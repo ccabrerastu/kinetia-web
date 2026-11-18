@@ -4,6 +4,7 @@ import { Seccion } from '@/components/ui/section'
 import type { Catalogos } from '@/features/catalogos/types'
 import { PacienteSelector } from '@/features/pacientes/components/PacienteSelector'
 import type { useCitaForm } from '../hooks/useCitaForm'
+import { HorarioFijoOpcion } from './HorarioFijoOpcion'
 import { OpcionesCita } from './OpcionesCita'
 import { SeleccionHorario } from './SeleccionHorario'
 
@@ -13,7 +14,8 @@ interface CitaFormProps {
 }
 
 export function CitaForm({ form, catalogos }: CitaFormProps) {
-  const { valores, errores, paciente, opciones, fuente, opcionElegida, errorServidor, enviando, enviar } = form
+  const { valores, errores, paciente, opciones, fuente, opcionElegida, horarioFijo, errorServidor, enviando, enviar } = form
+  const repetir = horarioFijo.activo && opcionElegida?.horarioFijo?.disponible === true
 
   return (
     <form onSubmit={enviar} noValidate className="space-y-6">
@@ -48,12 +50,23 @@ export function CitaForm({ form, catalogos }: CitaFormProps) {
           fechaMinima={opcionElegida?.fechaMinima ?? undefined}
           disabled={enviando}
         />
+        {opcionElegida?.horarioFijo && (
+          <HorarioFijoOpcion
+            opcion={opcionElegida.horarioFijo}
+            valor={horarioFijo}
+            onCambiar={form.cambiarHorarioFijo}
+            fecha={valores.fecha}
+            hora={valores.hora}
+            errorCantidad={errores.cantidad}
+            disabled={enviando}
+          />
+        )}
       </Seccion>
 
       {errorServidor && <Alerta>{errorServidor}</Alerta>}
 
       <Button type="submit" size="lg" className="w-full sm:w-auto sm:min-w-56" loading={enviando}>
-        {enviando ? 'Agendando…' : 'Agendar cita'}
+        {enviando ? 'Agendando…' : repetir ? 'Agendar horario fijo' : 'Agendar cita'}
       </Button>
     </form>
   )

@@ -76,6 +76,16 @@ export const rutasVentas: Record<string, Objeto> = {
       responses: { 200: exito('Venta', ref('Venta')), ...errores(400, 401, 404) },
     },
   },
+  '/api/ventas/{idVenta}/pagos': {
+    get: {
+      tags: ['Pagos'],
+      summary: 'Los pagos de un paquete (la venta y sus abonos)',
+      description: 'Sirve el id de cualquiera de sus pagos. Devuelve cada pago en orden, con lo cobrado y el saldo.',
+      security: conSesion,
+      parameters: [parametroRuta('idVenta', 'Id de uno de los pagos del paquete')],
+      responses: { 200: exito('Pagos del paquete', lista(ref('ResumenVenta'))), ...errores(400, 401, 404) },
+    },
+  },
   '/api/ventas/{idVenta}/comprobante': {
     get: {
       tags: ['Pagos'],

@@ -42,6 +42,10 @@ interface CitaParaCambio {
   yaEsHora: number
 }
 
+/** Lo que le falta pagar a un paquete (tbVenta con alias `v`, la venta que lo abre): suma la venta y sus abonos. */
+export const SQL_SALDO_PAQUETE = `GREATEST(v.precio_aplicado - (SELECT COALESCE(SUM(x.monto_pagado), 0) FROM tbVenta x
+                                                          WHERE x.idVenta = v.idVenta OR x.idVentaOrigen = v.idVenta), 0)`
+
 // ---------------------------------------------------------------- agendar
 
 /** Agenda una cita dentro de una transacción (la reutiliza el registro de ventas). Devuelve el idCita. */
@@ -366,21 +370,23 @@ export const cupos = (fecha: string) =>
   )
 
 /** Filtro SQL de las vistas de sesiones: un paciente por su id, o la búsqueda por nombre, apellido o DNI. */
-function filtroPaciente({ idPaciente, buscar }: Pick<BuscarSesionesDto, 'idPaciente' | 'buscar'>) {
+function filtroPaciente({ idPaciente, buscar }: Pick<BuscarSesionesDto, 'idPaciente' | 'buscar'>, tabla = '') {
   return idPaciente !== undefined
-    ? { sql: 'idPaciente = ?', params: [idPaciente] }
-    : filtroBusqueda(buscar ?? '', ['paciente', 'dni'])
+    ? { sql: `${tabla}idPaciente = ?`, params: [idPaciente] }
+    : filtroBusqueda(buscar ?? '', [`${tabla}paciente`, `${tabla}dni`])
 }
 
 /** Paquetes de un paciente con sus sesiones (para el formulario de citas). */
 export function sesiones(consulta: BuscarSesionesDto) {
-  const filtro = filtroPaciente(consulta)
-  const disponibles = consulta.soloDisponibles ? 'AND sesiones_restantes > 0' : ''
+  const filtro = filtroPaciente(consulta, 's.')
+  const disponibles = consulta.soloDisponibles ? 'AND s.sesiones_restantes > 0' : ''
   return db.select(
     `SELECT s.*,
             (SELECT MAX(TIMESTAMP(c.fecha, c.hora)) FROM tbCita c
-             WHERE c.idVenta = s.idVenta AND c.estado <> 'cancelada') AS ultima_cita
-     FROM vwSesionesVenta s WHERE ${filtro.sql} ${disponibles} ORDER BY paciente, idVenta LIMIT 50`,
+             WHERE c.idVenta = s.idVenta AND c.estado <> 'cancelada') AS ultima_cita,
+            ${SQL_SALDO_PAQUETE} AS saldo_pendiente,
+            EXISTS (SELECT 1 FROM tbHorarioFijo h WHERE h.idVenta = s.idVenta) AS tiene_horario_fijo
+     FROM vwSesionesVenta s JOIN tbVenta v ON v.idVenta = s.idVenta WHERE ${filtro.sql} ${disponibles} ORDER BY s.paciente, s.idVenta LIMIT 50`,
     filtro.params,
   )
 }

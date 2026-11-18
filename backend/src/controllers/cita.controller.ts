@@ -8,13 +8,20 @@ import {
   cancelarCitaSchema,
   cuposSchema,
   horarioCitaSchema,
+  horarioFijoSchema,
 } from '../schemas/cita.schema'
 import { idSchema } from '../schemas/comunes.schema'
 import * as citaService from '../services/cita.service'
+import * as horarioFijoService from '../services/horarioFijo.service'
 
 export async function agendar(req: Request, res: Response) {
   const datos = agendarCitaSchema.parse(req.body)
   res.status(201).json(await citaService.agendar(datos, usuarioActual(req).idUsuario))
+}
+
+export async function agendarHorarioFijo(req: Request, res: Response) {
+  const datos = horarioFijoSchema.parse(req.body)
+  res.status(201).json(await horarioFijoService.crear(datos, usuarioActual(req).idUsuario))
 }
 
 export async function cancelar(req: Request, res: Response) {

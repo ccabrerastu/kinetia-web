@@ -13,3 +13,13 @@ export const diasEntre = (desde: string, hasta: string) => (Date.parse(hasta) - 
 
 /** "AAAA-MM-DD" -> "DD/MM/AAAA" (para mostrar en mensajes). */
 export const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/')
+
+/** Suma días a una fecha "AAAA-MM-DD". */
+export const sumarDias = (fecha: string, dias: number) => {
+  const date = new Date(`${fecha}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + dias)
+  return date.toISOString().slice(0, 10)
+}
+
+/** Día de la semana de una fecha: 1 = lunes ... 7 = domingo (igual que tbHorarioAtencion). */
+export const diaDeSemana = (fecha: string) => new Date(`${fecha}T00:00:00Z`).getUTCDay() || 7

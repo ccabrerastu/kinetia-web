@@ -164,9 +164,34 @@ export const esquemas: Record<string, Objeto> = {
       montoPagado: { ...numero(175), description: 'Lo pagado en este pago.' },
       cobrado: { ...numero(175), description: 'Lo acumulado de la venta hasta este pago.' },
       saldoPendiente: { ...numero(275), nullable: true, description: 'Lo que faltaba cobrar en ese momento; null si no hay tarifa fija.' },
+      saldoActual: { ...numero(100), nullable: true, description: 'Lo que falta hoy por cobrar de todo el paquete (igual en cada pago de la misma venta).' },
       esUltimoPago: marca('1 si no hay un abono posterior: ahí queda el saldo vigente.'),
       sesionesIncluidas: { type: 'integer', example: 10 }, sesionesUsadas: { type: 'integer', example: 2 }, sesionesPorUsar: { type: 'integer', example: 8 },
       motivosConsulta: { type: 'string', nullable: true, example: 'Rodilla' },
+    },
+  },
+  ListaPacientes: {
+    type: 'object',
+    properties: {
+      pacientes: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            idPaciente: id, codigoPaciente: texto('P0001'), nombres: texto('Ana'), apellidos: texto('Torres'), paciente: texto('Ana Torres'),
+            dni: texto('45612378'), telefono: texto('987654321'), canalCaptacion: texto('Instagram'),
+            convenios: { type: 'string', nullable: true, example: 'Bodylife Gym' }, motivosConsulta: { type: 'string', nullable: true, example: 'Rodilla' },
+            primerProducto: { type: 'string', nullable: true, example: 'Sesión individual' },
+            numeroPagos: { type: 'integer', example: 3 }, totalPagado: numero(350), primerPago: { type: 'string', nullable: true, example: '2026-10-02 10:00:00' },
+            ultimoPago: { type: 'string', nullable: true, example: '2026-11-10 09:30:00' }, mesesConPagos: { type: 'integer', example: 2 },
+            comproPaquete: marca('1 si alguna vez compró un paquete de más de 1 sesión.'),
+            ultimaSesion: { ...fecha, nullable: true },
+            estado: { type: 'string', enum: ['En tratamiento', 'Inactivo', 'Sin pagos'] },
+          },
+        },
+      },
+      total: { type: 'integer', example: 37 }, pagina: { type: 'integer', example: 1 },
+      porPagina: { type: 'integer', example: 12 }, totalPaginas: { type: 'integer', example: 4 },
     },
   },
   ListaVentas: {
@@ -236,6 +261,25 @@ export const esquemas: Record<string, Objeto> = {
     },
   },
   ReprogramarCita: horarioCita,
+  HorarioFijo: {
+    type: 'object',
+    required: ['idVenta', 'idFisioterapeuta', 'fecha', 'hora'],
+    properties: {
+      ...propiedadesHorario,
+      idVenta: { ...id, description: 'Venta del paquete (la primera, no el segundo abono).' },
+      sesiones: { type: 'integer', minimum: 2, description: 'Cuántas sesiones agendar; si falta, todas las que le quedan al paquete.' },
+    },
+  },
+  HorarioFijoCreado: {
+    type: 'object',
+    properties: {
+      idHorarioFijo: id,
+      creadas: {
+        type: 'array',
+        items: { type: 'object', properties: { idCita: id, fecha, numeroSesion: { type: 'integer', example: 2 } } },
+      },
+    },
+  },
   AgendarCita: {
     type: 'object',
     required: ['idFisioterapeuta', 'fecha', 'hora'],

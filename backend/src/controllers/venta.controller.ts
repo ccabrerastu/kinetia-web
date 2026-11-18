@@ -39,6 +39,10 @@ export async function obtener(req: Request, res: Response) {
   res.json(await ventaConsultas.obtenerPorId(idSchema.parse(req.params.idVenta)))
 }
 
+export async function pagosDelPaquete(req: Request, res: Response) {
+  res.json(await ventaConsultas.pagosDelPaquete(idSchema.parse(req.params.idVenta)))
+}
+
 export async function comprobante(req: Request, res: Response) {
   const { ruta, nombreOriginal } = await ventaConsultas.obtenerComprobante(idSchema.parse(req.params.idVenta))
   res.sendFile(ruta, { headers: { 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(nombreOriginal)}` } })

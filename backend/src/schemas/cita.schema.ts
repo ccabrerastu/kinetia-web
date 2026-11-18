@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { MAX_DIAS_AGENDA } from '../config/negocio'
+import { MAX_DIAS_AGENDA, MAX_SESIONES_HORARIO_FIJO } from '../config/negocio'
 import { diasEntre } from '../utils/fechas'
 import { fechaSchema, horaSchema, idSchema, textoOpcionalSchema } from './comunes.schema'
 
@@ -22,6 +22,13 @@ export const agendarCitaSchema = horarioCitaSchema
   .refine((datos) => (datos.idVenta === undefined) !== (datos.idSesionGratis === undefined), {
     message: 'Indica el paquete (idVenta) o la sesión gratis (idSesionGratis), pero no ambos',
   })
+
+/** Horario fijo: la fecha elegida marca el día de la semana; se repite cada semana a la misma hora. */
+export const horarioFijoSchema = horarioCitaSchema.extend({
+  idVenta: idSchema,
+  /** Cuántas sesiones agendar; si no se indica, todas las que le quedan al paquete. */
+  sesiones: z.coerce.number().int('Indica un número entero').min(2, 'Un horario fijo necesita al menos 2 sesiones').max(MAX_SESIONES_HORARIO_FIJO).optional(),
+})
 
 export const cancelarCitaSchema = z.object({
   idMotivoCancelacion: idSchema,
@@ -57,6 +64,7 @@ export const buscarSesionesSchema = z
   })
 
 export type HorarioCitaDto = z.infer<typeof horarioCitaSchema>
+export type HorarioFijoDto = z.infer<typeof horarioFijoSchema>
 export type AgendarCitaDto = z.infer<typeof agendarCitaSchema>
 export type CancelarCitaDto = z.infer<typeof cancelarCitaSchema>
 export type AsistenciaCitaDto = z.infer<typeof asistenciaCitaSchema>

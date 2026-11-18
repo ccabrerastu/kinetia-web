@@ -13,6 +13,20 @@ export const rutasCitas: Record<string, Objeto> = {
       responses: { 201: exito('Cita agendada', ref('CitaAgenda')), ...errores(400, 401, 404, 409) },
     },
   },
+  '/api/citas/horario-fijo': {
+    post: {
+      tags: ['Citas'],
+      summary: 'Agendar un horario fijo (todas las semanas, mismo día y hora)',
+      description:
+        'Solo con el paquete pagado por completo (el canje cuenta como pagado) y con al menos 2 sesiones por agendar. ' +
+        'La fecha elegida marca el día de la semana (lunes a sábado). Agenda una cita por semana, hasta `sesiones` ' +
+        '(o todas las que le quedan al paquete), con las mismas reglas que una cita suelta. Todo o nada: si en alguna semana el ' +
+        'horario no está libre (lleno, fuera de atención...), responde 409 con las fechas ocupadas y no agenda nada. No revisa feriados.',
+      security: conSesion,
+      requestBody: cuerpoJson(ref('HorarioFijo'), { idVenta: 1, idFisioterapeuta: 1, fecha: '2026-12-01', hora: '19:00', sesiones: 8 }),
+      responses: { 201: exito('Horario fijo creado', ref('HorarioFijoCreado')), ...errores(400, 401, 404, 409) },
+    },
+  },
   '/api/citas/hoy': {
     get: {
       tags: ['Citas'],

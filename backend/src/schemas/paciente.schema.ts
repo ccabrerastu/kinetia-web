@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { hoyISO } from '../utils/fechas'
-import { fechaSchema, idSchema, nombrePersonaSchema } from './comunes.schema'
+import { busquedaPaginadaSchema, fechaSchema, idSchema, nombrePersonaSchema } from './comunes.schema'
 
 export const crearPacienteSchema = z.object({
   nombres: nombrePersonaSchema('Los nombres'),
@@ -25,5 +25,14 @@ export const buscarPacientesSchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),
 })
 
+/** Estados de la lista de Pacientes (los calcula la vista vwPacienteResumen). */
+export const ESTADOS_PACIENTE = ['En tratamiento', 'Inactivo', 'Sin pagos'] as const
+
+export const listaPacientesSchema = busquedaPaginadaSchema.extend({
+  /** Si falta, se listan todos. */
+  estado: z.enum(ESTADOS_PACIENTE, { error: 'El estado no es válido' }).optional(),
+})
+
 export type CrearPacienteDto = z.infer<typeof crearPacienteSchema>
 export type BuscarPacientesDto = z.infer<typeof buscarPacientesSchema>
+export type ListaPacientesDto = z.infer<typeof listaPacientesSchema>

@@ -5,15 +5,19 @@ import { Button } from '@/components/ui/button'
 import { CampoBusqueda } from '@/components/ui/campo-busqueda'
 import { Cargando } from '@/components/ui/cargando'
 import { Paginacion } from '@/components/ui/paginacion'
+import { useState } from 'react'
 import { useListaPaginada } from '@/lib/useListaPaginada'
+import { PagosDelPaqueteDialogo } from '../components/PagosDelPaqueteDialogo'
 import { TablaVentas } from '../components/TablaVentas'
 import { useExportarVentas } from '../hooks/useExportarVentas'
+import type { ResumenVenta } from '../types'
 import { listarVentas } from '../ventas.api'
 
 /** Todos los pagos (12 por página) con lo cobrado, el saldo y las sesiones; se busca por paciente o DNI. */
 export default function VentasPage() {
   const { buscar, lista, cambiarBusqueda, irAPagina } = useListaPaginada(listarVentas)
   const { exportando, error, exportar } = useExportarVentas()
+  const [pagoElegido, setPagoElegido] = useState<ResumenVenta | null>(null)
 
   return (
     <Pagina
@@ -35,11 +39,12 @@ export default function VentasPage() {
         {lista.estado === 'cargando' && <Cargando texto="Cargando ventas…" />}
         {lista.estado === 'listo' && (
           <div className="space-y-4">
-            <TablaVentas ventas={lista.datos.ventas} buscando={buscar.trim() !== ''} />
+            <TablaVentas ventas={lista.datos.ventas} alVerPagos={setPagoElegido} buscando={buscar.trim() !== ''} />
             <Paginacion pagina={lista.datos.pagina} totalPaginas={lista.datos.totalPaginas} total={lista.datos.total} porPagina={lista.datos.porPagina} onCambiar={irAPagina} />
           </div>
         )}
       </div>
+      <PagosDelPaqueteDialogo venta={pagoElegido} alCerrar={() => setPagoElegido(null)} />
     </Pagina>
   )
 }

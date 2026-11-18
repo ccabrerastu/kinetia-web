@@ -61,6 +61,8 @@ export interface SesionHistorial {
   numeroSesion: number
   sesionesTotal: number
   observacionSesion: string | null
+  /** 1 si la cita salió de un horario fijo (todas las semanas). */
+  esHorarioFijo: number
   /** null en la sesión gratis. */
   codigoVenta: string | null
   paquete: string

@@ -220,6 +220,35 @@ CREATE TABLE tbVentaPatologia (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------
+-- Horario fijo de un paquete
+--    Un paquete pagado por completo puede tener UN horario fijo: un día de la semana a una hora, con un
+--    fisioterapeuta, desde una fecha. Al crearlo, el sistema agenda de una vez las sesiones del paquete,
+--    una por semana (cada una es una cita normal: se puede cancelar, reprogramar o marcar asistencia).
+--    No confundir con tbHorarioAtencion, que son las horas en que atiende el centro.
+-- ---------------------------------------------------------------
+CREATE TABLE tbHorarioFijo (
+  idHorarioFijo         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  idVenta               INT UNSIGNED NOT NULL,       -- el paquete (la venta que lo abre) del que salen las sesiones
+  idPaciente            INT UNSIGNED NOT NULL,
+  idFisioterapeuta      INT UNSIGNED NOT NULL,
+  dia_semana            TINYINT UNSIGNED NOT NULL,   -- 1 = lunes ... 6 = sábado
+  hora                  TIME NOT NULL,               -- inicio del bloque horario (19:00 = bloque 19-20)
+  fecha_inicio          DATE NOT NULL,               -- fecha de la primera sesión
+  sesiones_programadas  TINYINT UNSIGNED NOT NULL,   -- cuántas citas se crearon con este horario
+  idUsuarioRegistro     INT UNSIGNED NOT NULL,       -- quién lo registró
+  creado_en             TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (idHorarioFijo),
+  UNIQUE KEY uq_tbHorarioFijo_venta (idVenta),       -- un solo horario fijo por paquete
+  KEY idx_tbHorarioFijo_paciente (idPaciente),
+  CONSTRAINT fk_tbHorarioFijo_venta    FOREIGN KEY (idVenta)           REFERENCES tbVenta (idVenta),
+  CONSTRAINT fk_tbHorarioFijo_paciente FOREIGN KEY (idPaciente)        REFERENCES tbPaciente (idPaciente),
+  CONSTRAINT fk_tbHorarioFijo_fisio    FOREIGN KEY (idFisioterapeuta)  REFERENCES tbFisioterapeuta (idFisioterapeuta),
+  CONSTRAINT fk_tbHorarioFijo_usuario  FOREIGN KEY (idUsuarioRegistro) REFERENCES tbUsuario (idUsuario),
+  CONSTRAINT ck_tbHorarioFijo_dia      CHECK (dia_semana BETWEEN 1 AND 6),
+  CONSTRAINT ck_tbHorarioFijo_sesiones CHECK (sesiones_programadas >= 1)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------
 -- Citas / sesiones. Cada cita sale de un paquete (idVenta: la venta "raíz", la que otorga
 -- las sesiones, no el 2.º abono) o de una sesión gratis ganada (idSesionGratis); nunca de ambos.
 -- La 1.ª cita se crea junto con la venta, desde el formulario de pagos.
@@ -239,6 +268,7 @@ CREATE TABLE tbCita (
   -- 'no_asistio' (no vino o no canceló a tiempo) SÍ descuenta sesión.
   estado               ENUM('programada','asistio','no_asistio','cancelada') NOT NULL DEFAULT 'programada',
   idCitaOrigen         INT UNSIGNED NULL,           -- si es una reprogramación: la cita cancelada de la que viene
+  idHorarioFijo        INT UNSIGNED NULL,           -- si salió de un horario fijo: cuál (NULL si se agendó suelta)
   idMotivoCancelacion  INT UNSIGNED NULL,           -- solo si estado = 'cancelada'
   cancelacion_obs      VARCHAR(255) NULL,
   cancelado_en         DATETIME NULL,
@@ -257,6 +287,7 @@ CREATE TABLE tbCita (
   CONSTRAINT fk_tbCita_fisio   FOREIGN KEY (idFisioterapeuta)    REFERENCES tbFisioterapeuta (idFisioterapeuta),
   CONSTRAINT fk_tbCita_usuario FOREIGN KEY (idUsuarioRegistro)   REFERENCES tbUsuario (idUsuario),
   CONSTRAINT fk_tbCita_origen  FOREIGN KEY (idCitaOrigen)        REFERENCES tbCita (idCita),
+  CONSTRAINT fk_tbCita_horariofijo FOREIGN KEY (idHorarioFijo)   REFERENCES tbHorarioFijo (idHorarioFijo),
   CONSTRAINT fk_tbCita_motivo  FOREIGN KEY (idMotivoCancelacion) REFERENCES tbMotivoCancelacion (idMotivoCancelacion),
   CONSTRAINT fk_tbCita_usuario_cancelo FOREIGN KEY (idUsuarioCancelacion) REFERENCES tbUsuario (idUsuario),
   CONSTRAINT fk_tbCita_usuario_asistencia FOREIGN KEY (idUsuarioAsistencia) REFERENCES tbUsuario (idUsuario),
@@ -368,6 +399,7 @@ WHERE c.estado <> 'cancelada';
 CREATE VIEW vwHistorialCita AS
 SELECT c.idCita, p.idPaciente, p.codigo AS codigo_paciente, CONCAT(p.nombres, ' ', p.apellidos) AS paciente,
        c.fecha, c.hora, c.estado, c.numero_sesion, COALESCE(pq.num_sesiones, 1) AS sesiones_total, c.observacion_sesion,
+       (c.idHorarioFijo IS NOT NULL) AS es_horario_fijo,
        v.codigo AS codigo_venta,
        COALESCE(pq.nombre, 'Sesión gratis') AS paquete,
        CONCAT(f.nombres, ' ', COALESCE(f.apellidos, '')) AS fisioterapeuta,
@@ -433,6 +465,14 @@ SELECT v.idVenta, v.codigo AS codigo_venta, v.idVentaOrigen, v.creado_en AS fech
        v.monto_pagado,
        acumulado.cobrado,
        CASE WHEN raiz.precio_aplicado IS NOT NULL THEN GREATEST(raiz.precio_aplicado - acumulado.cobrado, 0) END AS saldo_pendiente,
+       -- lo que falta hoy por cobrar de todo el paquete (igual en cada pago de la misma venta)
+       CASE WHEN raiz.precio_aplicado IS NOT NULL THEN GREATEST(raiz.precio_aplicado - (SELECT SUM(t.monto_pagado) FROM tbVenta t
+                                                                                         WHERE t.idVenta = raiz.idVenta OR t.idVentaOrigen = raiz.idVenta), 0) END AS saldo_actual,
+       -- posición de este pago en el paquete (1 = la venta, 2 = segundo abono...), cuántos pagos tiene y cuál fue el último
+       CASE WHEN v.idVentaOrigen IS NULL THEN 1
+            ELSE 1 + (SELECT COUNT(*) FROM tbVenta t WHERE t.idVentaOrigen = raiz.idVenta AND t.idVenta <= v.idVenta) END AS numero_pago,
+       1 + (SELECT COUNT(*) FROM tbVenta t WHERE t.idVentaOrigen = raiz.idVenta) AS pagos_del_paquete,
+       COALESCE((SELECT t.codigo FROM tbVenta t WHERE t.idVentaOrigen = raiz.idVenta ORDER BY t.idVenta DESC LIMIT 1), raiz.codigo) AS codigo_ultimo_pago,
        COALESCE(ses.usadas, 0) AS sesiones_usadas,
        rq.num_sesiones - COALESCE(ses.usadas, 0) AS sesiones_por_usar,
        NOT EXISTS (SELECT 1 FROM tbVenta y WHERE y.idVentaOrigen = raiz.idVenta AND y.idVenta > v.idVenta) AS es_ultimo_pago,
@@ -478,6 +518,47 @@ JOIN tbPaquete up ON up.idPaquete = ult.idPaquete
 JOIN tbPaquete sig ON sig.idPaquete = up.idPaqueteSiguiente
 WHERE v.idVentaOrigen IS NULL
   AND (cadena.pagos = 1 OR cadena.pagado < v.precio_aplicado);
+
+-- Resumen de cada paciente para la lista de Pacientes: cómo llegó, qué compró, cuánto pagó y en qué estado está.
+-- Estado: "Sin pagos" (aún no compra nada), "En tratamiento" (tiene una cita programada o tuvo una sesión en los
+-- últimos 30 días) o "Inactivo" (compró pero lleva más de 30 días sin sesiones ni citas por venir).
+-- Cada pago (venta o abono) cuenta como un pago. Los canjes cuentan con S/ 0.
+CREATE VIEW vwPacienteResumen AS
+SELECT p.idPaciente, p.codigo AS codigo_paciente, p.nombres, p.apellidos,
+       CONCAT(p.nombres, ' ', p.apellidos) AS paciente, p.dni, p.telefono,
+       cc.nombre AS canal_captacion,
+       pg.convenios,
+       (SELECT GROUP_CONCAT(DISTINCT pa.nombre ORDER BY pa.nombre SEPARATOR ', ')
+        FROM tbVenta v
+        JOIN tbVentaPatologia vp ON vp.idVenta = v.idVenta
+        JOIN tbPatologia pa ON pa.idPatologia = vp.idPatologia
+        WHERE v.idPaciente = p.idPaciente) AS motivos_consulta,
+       (SELECT q.nombre FROM tbVenta v JOIN tbPaquete q ON q.idPaquete = v.idPaquete
+        WHERE v.idPaciente = p.idPaciente ORDER BY v.idVenta LIMIT 1) AS primer_producto,
+       COALESCE(pg.numero_pagos, 0) AS numero_pagos,
+       COALESCE(pg.total_pagado, 0) AS total_pagado,
+       pg.primer_pago, pg.ultimo_pago,
+       COALESCE(pg.meses_con_pagos, 0) AS meses_con_pagos,
+       COALESCE(pg.compro_paquete, 0) AS compro_paquete,
+       ct.ultima_sesion,
+       CASE WHEN pg.numero_pagos IS NULL THEN 'Sin pagos'
+            WHEN ct.tiene_programada = 1 OR ct.ultima_sesion >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) THEN 'En tratamiento'
+            ELSE 'Inactivo' END AS estado
+FROM tbPaciente p
+JOIN tbCanalCaptacion cc ON cc.idCanalCaptacion = p.idCanalCaptacion
+LEFT JOIN (SELECT v.idPaciente, COUNT(*) AS numero_pagos, SUM(v.monto_pagado) AS total_pagado,
+                  MIN(v.creado_en) AS primer_pago, MAX(v.creado_en) AS ultimo_pago,
+                  COUNT(DISTINCT DATE_FORMAT(v.creado_en, '%Y-%m')) AS meses_con_pagos,
+                  MAX(q.num_sesiones > 1) AS compro_paquete,
+                  GROUP_CONCAT(DISTINCT cv.nombre ORDER BY cv.nombre SEPARATOR ', ') AS convenios
+           FROM tbVenta v
+           JOIN tbPaquete q ON q.idPaquete = v.idPaquete
+           LEFT JOIN tbConvenio cv ON cv.idConvenio = v.idConvenio
+           GROUP BY v.idPaciente) pg ON pg.idPaciente = p.idPaciente
+LEFT JOIN (SELECT idPaciente,
+                  MAX(CASE WHEN estado IN ('asistio', 'no_asistio') THEN fecha END) AS ultima_sesion,
+                  MAX(estado = 'programada') AS tiene_programada
+           FROM tbCita GROUP BY idPaciente) ct ON ct.idPaciente = p.idPaciente;
 
 -- ---------------------------------------------------------------
 -- Datos iniciales

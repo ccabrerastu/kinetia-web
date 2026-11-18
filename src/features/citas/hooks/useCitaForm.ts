@@ -1,18 +1,30 @@
 import { useState, type FormEvent } from 'react'
 import type { Paciente } from '@/features/pacientes/types'
 import { erroresDeZod, erroresDelServidor, mostrarErrores, volverAlInicio } from '@/lib/formularios'
-import { agendarCita } from '../citas.api'
+import { agendarCita, agendarHorarioFijo } from '../citas.api'
 import { AL_CAMBIAR_HORARIO } from '../horario'
-import { citaSchema, FALTA_FUENTE, type CitaEntrada } from '../schemas/cita.schema'
-import type { CitaAgendada, ValoresHorario } from '../types'
+import { citaSchema, FALTA_FUENTE, validarCantidadHorarioFijo, type CitaEntrada } from '../schemas/cita.schema'
+import type { CitaAgendada, HorarioFijoCreado, ValoresHorario } from '../types'
 import { useOpcionesCita } from './useOpcionesCita'
 
-type Campo = keyof CitaEntrada
+type Campo = keyof CitaEntrada | 'cantidad'
 type Errores = Partial<Record<Campo, string>>
 
 const SIN_PAGO = 'Registra su pago para poder agendar la cita.'
 
 const HORARIO_INICIAL: ValoresHorario = { idFisioterapeuta: '', fecha: '', hora: '' }
+
+/** Si se repite cada semana y cuántas sesiones: todas las que le quedan, o las que se elijan. */
+export interface HorarioFijoElegido {
+  activo: boolean
+  modo: 'todas' | 'elegir'
+  cantidad: string
+}
+
+const SIN_HORARIO_FIJO: HorarioFijoElegido = { activo: false, modo: 'todas', cantidad: '' }
+
+/** Lo que se muestra al terminar: una cita suelta o un horario fijo. */
+export type Resultado = { tipo: 'cita'; cita: CitaAgendada } | { tipo: 'horarioFijo'; paciente: string; hora: string; datos: HorarioFijoCreado }
 
 /** Cómo se llaman en el servidor los campos que pueden venir con error. */
 const CAMPOS_SERVIDOR: Record<string, Campo> = {
@@ -21,6 +33,7 @@ const CAMPOS_SERVIDOR: Record<string, Campo> = {
   idFisioterapeuta: 'idFisioterapeuta',
   fecha: 'fecha',
   hora: 'hora',
+  sesiones: 'cantidad',
 }
 
 /** Lógica del formulario de citas: paciente, qué sesión usa, horario, validación, envío y resultado. */
@@ -31,7 +44,8 @@ export function useCitaForm() {
   const [fuenteElegida, setFuenteElegida] = useState<string | null>(null)
   const [errorServidor, setErrorServidor] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
-  const [agendada, setAgendada] = useState<CitaAgendada | null>(null)
+  const [horarioFijo, setHorarioFijo] = useState<HorarioFijoElegido>(SIN_HORARIO_FIJO)
+  const [resultado, setResultado] = useState<Resultado | null>(null)
 
   const opciones = useOpcionesCita(paciente?.idPaciente ?? null)
   const disponibles = opciones.estado === 'listo' ? opciones.datos.filter((opcion) => !opcion.bloqueada) : []
@@ -49,8 +63,14 @@ export function useCitaForm() {
     limpiarError(campo)
   }
 
+  const cambiarHorarioFijo = (cambios: Partial<HorarioFijoElegido>) => {
+    setHorarioFijo((actual) => ({ ...actual, ...cambios }))
+    limpiarError('cantidad')
+  }
+
   const elegirFuente = (clave: string) => {
     setFuenteElegida(clave)
+    setHorarioFijo(SIN_HORARIO_FIJO)
     limpiarError('fuente')
   }
 
@@ -58,6 +78,7 @@ export function useCitaForm() {
   const elegirPaciente = (elegido: Paciente) => {
     setPaciente(elegido)
     setFuenteElegida(null)
+    setHorarioFijo(SIN_HORARIO_FIJO)
     limpiarError('idPaciente')
     limpiarError('fuente')
   }
@@ -65,6 +86,7 @@ export function useCitaForm() {
   const quitarPaciente = () => {
     setPaciente(null)
     setFuenteElegida(null)
+    setHorarioFijo(SIN_HORARIO_FIJO)
     limpiarError('fuente')
   }
 
@@ -84,17 +106,24 @@ export function useCitaForm() {
       return
     }
 
+    const repetir = horarioFijo.activo && opcionElegida.horarioFijo?.disponible === true
+    const errorCantidad = repetir && horarioFijo.modo === 'elegir' ? validarCantidadHorarioFijo(horarioFijo.cantidad, opcionElegida.horarioFijo?.restantes ?? 0) : undefined
+    if (errorCantidad) {
+      mostrarErrores(() => setErrores({ cantidad: errorCantidad }))
+      return
+    }
+
     setEnviando(true)
     setErrorServidor(null)
     try {
-      setAgendada(
-        await agendarCita({
-          ...opcionElegida.origen,
-          idFisioterapeuta: Number(valores.idFisioterapeuta),
-          fecha: valores.fecha,
-          hora: valores.hora,
-        }),
-      )
+      const horario = { idFisioterapeuta: Number(valores.idFisioterapeuta), fecha: valores.fecha, hora: valores.hora }
+      if (repetir && opcionElegida.origen.idVenta !== undefined) {
+        const sesiones = horarioFijo.modo === 'elegir' ? Number(horarioFijo.cantidad) : undefined
+        const datos = await agendarHorarioFijo({ ...horario, idVenta: opcionElegida.origen.idVenta, sesiones })
+        setResultado({ tipo: 'horarioFijo', paciente: paciente ? `${paciente.nombres} ${paciente.apellidos}` : '', hora: valores.hora, datos })
+      } else {
+        setResultado({ tipo: 'cita', cita: await agendarCita({ ...opcionElegida.origen, ...horario }) })
+      }
       volverAlInicio()
     } catch (error) {
       const { porCampo, general } = erroresDelServidor(error, CAMPOS_SERVIDOR)
@@ -113,7 +142,8 @@ export function useCitaForm() {
     setPaciente(null)
     setFuenteElegida(null)
     setErrorServidor(null)
-    setAgendada(null)
+    setHorarioFijo(SIN_HORARIO_FIJO)
+    setResultado(null)
   }
 
   return {
@@ -125,7 +155,9 @@ export function useCitaForm() {
     opcionElegida,
     errorServidor,
     enviando,
-    agendada,
+    resultado,
+    horarioFijo,
+    cambiarHorarioFijo,
     cambiar,
     elegirFuente,
     elegirPaciente,

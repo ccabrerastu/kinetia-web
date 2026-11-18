@@ -19,3 +19,11 @@ export const citaSchema = horarioSchema.extend({
 })
 
 export type CitaEntrada = z.input<typeof citaSchema>
+
+/** Cantidad elegida para un horario fijo: un entero de 2 hasta las sesiones que le quedan al paquete. */
+export function validarCantidadHorarioFijo(texto: string, maximo: number): string | undefined {
+  const cantidad = Number(texto)
+  if (!texto.trim() || !Number.isInteger(cantidad)) return 'Indica cuántas sesiones agendar'
+  if (cantidad < 2) return 'Un horario fijo necesita al menos 2 sesiones'
+  if (cantidad > maximo) return `Al paquete solo le quedan ${maximo} sesiones`
+}

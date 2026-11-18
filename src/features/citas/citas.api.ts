@@ -5,10 +5,12 @@ import type {
   CitaAgendada,
   CitaDeAgenda,
   Cupo,
+  HorarioFijoCreado,
   SesionGratis,
   SesionPaquete,
   SolicitudCancelacion,
   SolicitudCita,
+  SolicitudHorarioFijo,
 } from './types'
 
 export const obtenerCupos = (fecha: string) => apiFetch<Cupo[]>(`/citas/cupos?fecha=${fecha}`)
@@ -33,3 +35,6 @@ export const marcarAsistencia = (idCita: number, estado: Asistencia, observacion
 
 export const reprogramarCita = (idCita: number, horario: Pick<SolicitudCita, 'idFisioterapeuta' | 'fecha' | 'hora'>) =>
   apiFetch<CitaDeAgenda>(`/citas/${idCita}/reprogramar`, { method: 'POST', body: horario })
+
+export const agendarHorarioFijo = (solicitud: SolicitudHorarioFijo) =>
+  apiFetch<HorarioFijoCreado>('/citas/horario-fijo', { method: 'POST', body: solicitud })

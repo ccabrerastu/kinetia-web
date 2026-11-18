@@ -3,7 +3,7 @@ import { TablaResponsive, type Columna } from '@/components/ui/tabla-responsive'
 import { mesCorto } from '@/lib/fechas'
 import { formatearFecha } from '@/lib/texto'
 import { cn } from '@/lib/utils'
-import { alertaDeLaVenta, ESTILO_ESTADO_VENTA, estadoDeLaVenta, soles, tipoDePrecio } from '../resumen'
+import { alertaDeLaVenta, detalleDelEstado, ESTILO_ESTADO_VENTA, estadoDeLaVenta, soles, tipoDePrecio } from '../resumen'
 import type { ResumenVenta } from '../types'
 
 const fechaDeVenta = (venta: ResumenVenta) => venta.fechaVenta.slice(0, 10)
@@ -17,7 +17,7 @@ const Apilado = ({ principal, detalle }: { principal: ReactNode; detalle?: React
 )
 
 // Los datos de la hoja de Excel se juntan de a dos o tres por celda para que la tabla quepa sin desplazarse.
-const COLUMNAS: Columna<ResumenVenta>[] = [
+const columnas = (verPagos: (venta: ResumenVenta) => void): Columna<ResumenVenta>[] => [
   {
     titulo: 'Venta',
     principal: true,
@@ -52,7 +52,7 @@ const COLUMNAS: Columna<ResumenVenta>[] = [
     numerica: true,
     celda: (venta) => <Apilado principal={<span className="block font-semibold whitespace-nowrap">{soles(venta.montoPagado)}</span>} detalle={<span className="whitespace-nowrap">Cobrado {soles(venta.cobrado)}</span>} />,
   },
-  { titulo: 'Saldo pendiente', numerica: true, celda: (venta) => <span className="font-semibold whitespace-nowrap">{soles(venta.saldoPendiente)}</span> },
+  { titulo: 'Saldo tras el pago', numerica: true, celda: (venta) => <span className="font-semibold whitespace-nowrap">{soles(venta.saldoPendiente)}</span> },
   {
     titulo: 'Sesiones',
     celda: (venta) => <Apilado principal={<span className="whitespace-nowrap">{venta.sesionesUsadas} de {venta.sesionesIncluidas} usadas</span>} detalle={`${venta.sesionesPorUsar} por usar`} />,
@@ -61,10 +61,18 @@ const COLUMNAS: Columna<ResumenVenta>[] = [
     titulo: 'Estado',
     celda: (venta) => {
       const estado = estadoDeLaVenta(venta)
+      const detalle = detalleDelEstado(venta)
       const alerta = alertaDeLaVenta(venta)
+      const etiqueta = (
+        <span className={cn('inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap', ESTILO_ESTADO_VENTA[estado])}>{estado}</span>
+      )
       return (
         <>
-          <span className={cn('inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap', ESTILO_ESTADO_VENTA[estado])}>{estado}</span>
+          {/* El estado abre el detalle de los pagos del paquete (también con un solo pago: se ve cuánto falta) */}
+          <button type="button" onClick={() => verPagos(venta)} aria-label={`Ver los pagos del paquete ${venta.codigoVenta}`} className="cursor-pointer rounded-full underline-offset-2 hover:underline focus-visible:ring-4 focus-visible:ring-ring/30 focus-visible:outline-none">
+            {etiqueta}
+          </button>
+          {detalle && <span className="mt-1 block text-xs text-muted-foreground">{detalle}</span>}
           {alerta && <span className="mt-1 block text-xs font-semibold text-destructive">{alerta}</span>}
         </>
       )
@@ -75,15 +83,17 @@ const COLUMNAS: Columna<ResumenVenta>[] = [
 
 interface TablaVentasProps {
   ventas: ResumenVenta[]
+  /** Se toca el estado de un pago: abre el detalle de los pagos de su paquete. */
+  alVerPagos: (venta: ResumenVenta) => void
   /** Hay una búsqueda en curso: si no hay resultados, el mensaje lo dice. */
   buscando: boolean
 }
 
 /** Cada pago (venta o abono) con su precio, lo cobrado, el saldo y las sesiones. En el celular, una tarjeta por pago. */
-export function TablaVentas({ ventas, buscando }: TablaVentasProps) {
+export function TablaVentas({ ventas, alVerPagos, buscando }: TablaVentasProps) {
   return (
     <TablaResponsive
-      columnas={COLUMNAS}
+      columnas={columnas(alVerPagos)}
       filas={ventas}
       clave={(venta) => venta.idVenta}
       descripcion="Ventas"

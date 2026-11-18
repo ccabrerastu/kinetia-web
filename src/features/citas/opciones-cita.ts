@@ -14,8 +14,31 @@ export interface OpcionCita {
   restriccion: string | null
   /** Primer día que se puede elegir (AAAA-MM-DD): el de su última cita; null si no hay restricción. */
   fechaMinima: string | null
+  /** Si se puede agendar con horario fijo (todas las semanas); null en la sesión gratis. */
+  horarioFijo: HorarioFijoOpcion | null
   /** Qué enviar al servidor para agendar con esta opción. */
   origen: Pick<SolicitudCita, 'idVenta' | 'idSesionGratis'>
+}
+
+export interface HorarioFijoOpcion {
+  disponible: boolean
+  /** Sesiones que le quedan por agendar (el máximo de un horario fijo). */
+  restantes: number
+  /** Por qué no está disponible; null si lo está. */
+  motivo: string | null
+}
+
+/** El horario fijo pide el paquete pagado por completo, sin otro horario fijo y con al menos 2 sesiones por agendar. */
+function horarioFijoDe(sesion: SesionPaquete): HorarioFijoOpcion {
+  const motivo =
+    sesion.saldoPendiente > 0
+      ? 'Para un horario fijo el paquete debe estar pagado por completo.'
+      : sesion.tieneHorarioFijo
+        ? 'Este paquete ya tiene un horario fijo.'
+        : sesion.sesionesRestantes < 2
+          ? 'Para un horario fijo deben quedar al menos 2 sesiones por agendar.'
+          : null
+  return { disponible: motivo === null, restantes: sesion.sesionesRestantes, motivo }
 }
 
 function deSesionGratis({ idSesionGratis, venceEn }: SesionGratis): OpcionCita {
@@ -27,6 +50,7 @@ function deSesionGratis({ idSesionGratis, venceEn }: SesionGratis): OpcionCita {
     motivoBloqueo: null,
     restriccion: null,
     fechaMinima: null,
+    horarioFijo: null,
     origen: { idSesionGratis },
   }
 }
@@ -49,6 +73,7 @@ function dePaquete(sesion: SesionPaquete): OpcionCita {
         ? `Debe ser después de su sesión del ${formatearFecha(ultima.slice(0, 10))} a las ${formatearHora(ultima.slice(11))}`
         : null,
     fechaMinima: ultima && !sinSaldo ? ultima.slice(0, 10) : null,
+    horarioFijo: horarioFijoDe(sesion),
     origen: { idVenta: sesion.idVenta },
   }
 }
