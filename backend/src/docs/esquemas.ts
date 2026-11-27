@@ -186,6 +186,9 @@ export const esquemas: Record<string, Objeto> = {
             ultimoPago: { type: 'string', nullable: true, example: '2026-11-10 09:30:00' }, mesesConPagos: { type: 'integer', example: 2 },
             comproPaquete: marca('1 si alguna vez compró un paquete de más de 1 sesión.'),
             ultimaSesion: { ...fecha, nullable: true },
+            sesionesParaGratis: { type: 'integer', example: 8, description: 'Asistencias de los últimos 6 meses a precio regular o convenio (los canjes no cuentan).' },
+            sesionGratis: { type: 'string', nullable: true, enum: ['Disponible', 'Canjeada', 'Vencida'], description: 'Estado de su sesión gratis; null si todavía no la gana.' },
+            gratisVenceEn: { ...fecha, nullable: true },
             estado: { type: 'string', enum: ['En tratamiento', 'Inactivo', 'Sin pagos'] },
           },
         },
@@ -205,16 +208,43 @@ export const esquemas: Record<string, Objeto> = {
   ListaHistoria: {
     type: 'object',
     properties: {
-      pacientes: { type: 'array', items: { type: 'object', properties: { idPaciente: id, codigo: texto('P0001'), nombres: texto('Ana'), apellidos: texto('Torres'), dni: texto('45612378') } } },
+      pacientes: { type: 'array', items: { type: 'object', properties: { idPaciente: id, codigo: texto('P0001'), nombres: texto('Ana'), apellidos: texto('Torres'), dni: texto('45612378'), evaluacionCompleta: marca('1 si su evaluación clínica está completa.') } } },
       total: { type: 'integer', example: 37, description: 'Pacientes que coinciden con la búsqueda.' },
       pagina: { type: 'integer', example: 1 },
       porPagina: { type: 'integer', example: 12 },
       totalPaginas: { type: 'integer', example: 4 },
     },
   },
+  Evaluacion: {
+    type: 'object',
+    description: 'La hoja de evaluación que llenan los terapistas. Cada campo es texto libre (hasta 2000 caracteres), y lo que no se envía queda sin llenar.',
+    properties: Object.fromEntries(
+      [
+        'factoresPersonales', 'condicionSalud', 'factoresAmbientales', 'objetivoPaciente', 'analisisTarea', 'facilitacion',
+        'desempenoSensoriomotor', 'controlPostural', 'secuenciasMovimientos', 'facilitacionManual', 'facilitacionVerbal',
+        'facilitacionAmbiental', 'diagnosticoFuncional', 'hipotesisTratamiento', 'identificacionPotencial', 'tratamiento', 'reevaluacion',
+      ].map((campo) => [campo, { type: 'string', nullable: true, maxLength: 2000 }]),
+    ),
+  },
+  EvaluacionGuardada: {
+    description: 'La evaluación con quién la creó y la editó, y si está completa (todos los campos llenos menos la re-evaluación).',
+    allOf: [
+      ref('Evaluacion'),
+      {
+        type: 'object',
+        properties: {
+          idPaciente: id,
+          completa: marca('1 si están llenos todos los campos menos la re-evaluación.'),
+          registradoPor: texto('admin-kinetia'), creadoEn: texto('2026-11-27 10:00:00'),
+          actualizadoPor: texto('admin-kinetia'), actualizadoEn: texto('2026-11-27 10:30:00'),
+        },
+      },
+    ],
+  },
   HistoriaClinica: {
     type: 'object',
     properties: {
+      evaluacion: { ...ref('EvaluacionGuardada'), nullable: true, description: 'La evaluación clínica, o null si todavía no se ha llenado.' },
       paciente: {
         type: 'object',
         description: 'Datos personales tal como se ingresaron al registrar al paciente.',

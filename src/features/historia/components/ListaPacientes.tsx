@@ -1,4 +1,5 @@
-import { Eye, FileDown } from 'lucide-react'
+import { Eye, FileDown, Pencil } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alerta } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -6,7 +7,8 @@ import { Paginacion } from '@/components/ui/paginacion'
 import { TablaResponsive, type Columna } from '@/components/ui/tabla-responsive'
 import { nombreCompleto } from '../formato'
 import { useExportarPdf } from '../hooks/useExportarPdf'
-import type { ListaHistoria, PacienteDeLista } from '../types'
+import { EvaluacionDialogo } from './EvaluacionDialogo'
+import type { ListaHistoria, PacienteConEvaluacion } from '../types'
 
 interface ListaPacientesProps {
   lista: ListaHistoria
@@ -18,14 +20,21 @@ interface ListaPacientesProps {
 /** Los pacientes de la página: nombre, DNI y las acciones (ver la historia, exportarla a PDF). */
 export function ListaPacientes({ lista, onCambiarPagina, buscando }: ListaPacientesProps) {
   const { exportando, error, exportar } = useExportarPdf()
+  const [pacienteEnEvaluacion, setPacienteEnEvaluacion] = useState<PacienteConEvaluacion | null>(null)
+  // Lo que se acaba de guardar desde aquí: el badge cambia sin volver a pedir la lista
+  const [completas, setCompletas] = useState<Record<number, boolean>>({})
+  const evaluacionCompleta = (paciente: PacienteConEvaluacion) => completas[paciente.idPaciente] ?? Boolean(paciente.evaluacionCompleta)
 
-  const columnas: Columna<PacienteDeLista>[] = [
+  const columnas: Columna<PacienteConEvaluacion>[] = [
     {
       titulo: 'Nombre',
       principal: true,
       celda: (paciente) => (
         <>
           {nombreCompleto(paciente)} <span className="font-normal text-muted-foreground">· {paciente.codigo}</span>
+          {!evaluacionCompleta(paciente) && (
+            <span className="mt-1 block w-fit rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">No se ha completado la evaluación</span>
+          )}
         </>
       ),
     },
@@ -33,7 +42,7 @@ export function ListaPacientes({ lista, onCambiarPagina, buscando }: ListaPacien
     {
       titulo: 'Acciones',
       acciones: true,
-      className: 'w-44',
+      className: 'w-52',
       celda: (paciente) => (
         <div className="flex gap-2">
           <Button asChild size="sm" variant="outline">
@@ -41,6 +50,16 @@ export function ListaPacientes({ lista, onCambiarPagina, buscando }: ListaPacien
               <Eye className="size-4" aria-hidden />
               <span className="md:sr-only">Ver</span>
             </Link>
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            title={evaluacionCompleta(paciente) ? 'Editar evaluación' : 'Completar evaluación'}
+            aria-label={`${evaluacionCompleta(paciente) ? 'Editar' : 'Completar'} la evaluación de ${nombreCompleto(paciente)}`}
+            onClick={() => setPacienteEnEvaluacion(paciente)}
+          >
+            <Pencil className="size-4" aria-hidden />
+            <span className="md:sr-only">Evaluación</span>
           </Button>
           <Button
             size="sm"
@@ -68,6 +87,11 @@ export function ListaPacientes({ lista, onCambiarPagina, buscando }: ListaPacien
         clave={(paciente) => paciente.idPaciente}
         descripcion="Pacientes"
         vacio={buscando ? 'No hay pacientes que coincidan con la búsqueda.' : 'Todavía no hay pacientes registrados.'}
+      />
+      <EvaluacionDialogo
+        paciente={pacienteEnEvaluacion && { idPaciente: pacienteEnEvaluacion.idPaciente, nombre: nombreCompleto(pacienteEnEvaluacion) }}
+        alCerrar={() => setPacienteEnEvaluacion(null)}
+        alGuardar={(idPaciente, evaluacion) => setCompletas((actuales) => ({ ...actuales, [idPaciente]: Boolean(evaluacion.completa) }))}
       />
       <Paginacion pagina={lista.pagina} totalPaginas={lista.totalPaginas} total={lista.total} porPagina={lista.porPagina} onCambiar={onCambiarPagina} />
     </div>

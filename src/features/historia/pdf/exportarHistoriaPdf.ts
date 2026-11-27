@@ -1,6 +1,6 @@
 
 import type { jsPDF } from 'jspdf'
-import type { UserOptions } from 'jspdf-autotable'
+import type { CellDef, UserOptions } from 'jspdf-autotable'
 
 import { cargarLogo, type LogoImagen } from '@/lib/cargarLogo'
 import {
@@ -24,6 +24,7 @@ import {
   origenDelPrecio,
 } from '../formato'
 
+import { GRUPOS_EVALUACION, type ClaveEvaluacion } from '../evaluacion'
 import type { HistoriaClinica } from '../types'
 
 type Documento = jsPDF & {
@@ -38,6 +39,9 @@ const AZUL: Color = [0, 18, 66]
 const GRIS: Color = [100, 108, 130]
 const AZUL_CLARO: Color = [239, 243, 250]
 const BLANCO: Color = [255, 255, 255]
+// Cabeceras de las tablas de pagos y sesiones: ese azul (el de la librería de tablas) con la letra oscura del texto de las tablas
+const AZUL_CABECERA: Color = [41, 128, 185]
+const TEXTO_CABECERA: Color = [30, 30, 45]
 
 const MARGEN = 14
 const ALTO_ENCABEZADO = 34
@@ -293,6 +297,7 @@ function textoSuave(
 
 export async function exportarHistoriaPdf({
   paciente,
+  evaluacion,
   pagos,
   sesiones,
   sesionGratis,
@@ -423,7 +428,165 @@ export async function exportarHistoriaPdf({
 
   y = tituloDeSeccion(
     doc,
-    '02 · Historial de pagos',
+    '02 · Evaluación',
+    y + 9
+  )
+
+  if (!evaluacion) {
+    y = textoSuave(
+      doc,
+      'Todavía no se ha completado la evaluación.',
+      y
+    )
+  } else {
+    const ancho = anchoContenido(doc)
+    const texto = (clave: ClaveEvaluacion) => evaluacion[clave] || '-'
+
+    // Toda la hoja es UNA tabla pegada, como el formato original. Se arma sobre una cuadrícula de 12 columnas
+    // (así caben bloques de 1, 2, 3 y 4 celdas) más una columna fija casi invisible al inicio (ver `unir`).
+    const COLUMNAS = 12
+    const ANCHO_UNION = 0.1
+    const celdaCabecera = (contenido: string, columnas: number): CellDef => ({
+      content: contenido,
+      colSpan: columnas,
+      styles: { fillColor: AZUL_CABECERA, textColor: TEXTO_CABECERA, fontStyle: 'bold', fontSize: 7.5, halign: 'center', valign: 'middle' },
+    })
+    const celdaTexto = (contenido: string, columnas: number): CellDef => ({
+      content: contenido,
+      colSpan: columnas,
+      styles: { minCellHeight: 14, valign: 'top' },
+    })
+    const celdaEtiqueta = (contenido: string, columnas: number): CellDef => ({
+      content: contenido,
+      colSpan: columnas,
+      styles: { minCellHeight: 14, valign: 'top', fontStyle: 'bold', textColor: GRIS },
+    })
+    // Esa celda invisible abarca todas las filas de un bloque: así su encabezado y su contenido no se separan al cortar de página
+    const unir = (filas: number): CellDef => ({
+      content: '',
+      rowSpan: filas,
+      styles: { cellPadding: 0, lineWidth: 0, fillColor: false, minCellHeight: 0 },
+    })
+
+    const filas: CellDef[][] = []
+    for (const grupo of GRUPOS_EVALUACION) {
+      if (grupo.tipo === 'columnas') {
+        const columnasPorCampo = COLUMNAS / grupo.campos.length
+        filas.push([unir(2), ...grupo.campos.map((campo) => celdaCabecera(campo.etiqueta, columnasPorCampo))])
+        filas.push(grupo.campos.map((campo) => celdaTexto(texto(campo.clave), columnasPorCampo)))
+      } else {
+        filas.push([
+          unir(grupo.filas.length + 1),
+          celdaCabecera('Puntos críticos', 6),
+          celdaCabecera('Puntos críticos', 6),
+        ])
+        for (const [izquierda, derecha] of grupo.filas) {
+          filas.push([
+            celdaEtiqueta(izquierda.etiqueta, 2),
+            celdaTexto(texto(izquierda.clave), 4),
+            celdaEtiqueta(derecha.etiqueta, 2),
+            celdaTexto(texto(derecha.clave), 4),
+          ])
+        }
+      }
+    }
+
+    const anchoColumna = (ancho - ANCHO_UNION) / COLUMNAS
+    y = dibujarTabla({
+      startY: y + 3,
+      theme: 'grid',
+      body: filas,
+      rowPageBreak: 'avoid',
+      alternateRowStyles: {},
+      columnStyles: {
+        0: { cellWidth: ANCHO_UNION },
+        ...Object.fromEntries(Array.from({ length: COLUMNAS }, (_, i) => [i + 1, { cellWidth: anchoColumna }])),
+      },
+    })
+
+    if (!evaluacion.completa) {
+      y = textoSuave(
+        doc,
+        'La evaluación todavía no está completa.',
+        y + 1
+      )
+    }
+  }
+
+  y = tituloDeSeccion(
+    doc,
+    '03 · Registro de sesiones',
+    y + 9
+  )
+
+  if (sesiones.length === 0) {
+    y = textoSuave(
+      doc,
+      'Todavía no tiene sesiones registradas.',
+      y
+    )
+  } else {
+
+    y = dibujarTabla({
+      startY: y,
+
+      head: [[
+        'Fecha',
+        'Hora',
+        'Sesión',
+        'Atendió',
+        'Estado',
+        'Observaciones',
+      ]],
+
+      body: sesiones.map((sesion) => [
+        fechaDeLaSesion(sesion),
+
+        horaDeLaSesion(sesion),
+
+        sesion.codigoVenta
+          ? `${etiquetaNumeroSesion(sesion)}\n${sesion.codigoVenta}`
+          : etiquetaNumeroSesion(sesion),
+
+        sesion.fisioterapeuta,
+
+        etiquetaEstado(sesion),
+
+        notasDeLaSesion(sesion).join('\n') || '-',
+      ]),
+
+      columnStyles: {
+        0: {
+          cellWidth: 20,
+        },
+        1: {
+          cellWidth: 15,
+        },
+        2: {
+          cellWidth: 23,
+        },
+        3: {
+          cellWidth: 30,
+        },
+        4: {
+          cellWidth: 23,
+        },
+      },
+
+      headStyles: {
+        fontSize: 7.5,
+      },
+
+      bodyStyles: {
+        minCellHeight: 9,
+        valign: 'middle',
+      },
+    })
+  }
+
+  y = tituloDeSeccion(
+    doc,
+    '04 · Historial de pagos',
     y + 9
   )
 
@@ -514,77 +677,6 @@ export async function exportarHistoriaPdf({
     })
   }
 
-  y = tituloDeSeccion(
-    doc,
-    '03 · Registro de sesiones',
-    y + 9
-  )
-
-  if (sesiones.length === 0) {
-    y = textoSuave(
-      doc,
-      'Todavía no tiene sesiones registradas.',
-      y
-    )
-  } else {
-
-    y = dibujarTabla({
-      startY: y,
-
-      head: [[
-        'Fecha',
-        'Hora',
-        'Sesión',
-        'Atendió',
-        'Estado',
-        'Observaciones',
-      ]],
-
-      body: sesiones.map((sesion) => [
-        fechaDeLaSesion(sesion),
-
-        horaDeLaSesion(sesion),
-
-        sesion.codigoVenta
-          ? `${etiquetaNumeroSesion(sesion)}\n${sesion.codigoVenta}`
-          : etiquetaNumeroSesion(sesion),
-
-        sesion.fisioterapeuta,
-
-        etiquetaEstado(sesion),
-
-        notasDeLaSesion(sesion).join('\n') || '-',
-      ]),
-
-      columnStyles: {
-        0: {
-          cellWidth: 20,
-        },
-        1: {
-          cellWidth: 15,
-        },
-        2: {
-          cellWidth: 23,
-        },
-        3: {
-          cellWidth: 30,
-        },
-        4: {
-          cellWidth: 23,
-        },
-      },
-
-      headStyles: {
-        fontSize: 7.5,
-      },
-
-      bodyStyles: {
-        minCellHeight: 9,
-        valign: 'middle',
-      },
-    })
-  }
-
   if (sesionGratis) {
 
     const detalle = sesionGratis.canjeadaEl
@@ -593,7 +685,7 @@ export async function exportarHistoriaPdf({
 
     y = tituloDeSeccion(
       doc,
-      '04 · Beneficios',
+      '05 · Beneficios',
       y + 9
     )
 

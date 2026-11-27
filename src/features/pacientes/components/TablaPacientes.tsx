@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { TablaResponsive, type Columna } from '@/components/ui/tabla-responsive'
 import { formatearFecha, formatearSoles } from '@/lib/texto'
 import { cn } from '@/lib/utils'
-import { ESTILO_ESTADO_PACIENTE } from '../estado'
+import { ESTILO_ESTADO_PACIENTE, SESIONES_AVISO_GRATIS, SESIONES_PARA_GRATIS } from '../estado'
 import type { ResumenPaciente } from '../types'
 
 const dia = (fechaHora: string | null) => (fechaHora ? formatearFecha(fechaHora.slice(0, 10)) : '-')
@@ -16,6 +16,32 @@ const Apilado = ({ principal, detalle }: { principal: ReactNode; detalle?: React
 )
 
 const meses = (n: number) => `${n} ${n === 1 ? 'mes' : 'meses'} con pagos`
+
+/** Etiqueta de color con una línea tenue debajo. */
+const Etiqueta = ({ clases, texto, detalle }: { clases: string; texto: string; detalle?: string }) => (
+  <>
+    <span className={cn('inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap', clases)}>{texto}</span>
+    {detalle && <span className="mt-1 block text-xs text-muted-foreground">{detalle}</span>}
+  </>
+)
+
+/** Su sesión gratis si ya la ganó; si no, cuánto lleva hacia ella (resaltado cuando le faltan pocas). */
+function sesionGratis(p: ResumenPaciente) {
+  if (p.sesionGratis === 'Disponible') return <Etiqueta clases="bg-emerald-50 text-emerald-800" texto="Disponible" detalle={p.gratisVenceEn ? `Vence ${formatearFecha(p.gratisVenceEn)}` : undefined} />
+  if (p.sesionGratis === 'Canjeada') return <Etiqueta clases="bg-brand-50 text-brand-800" texto="Canjeada" />
+  if (p.sesionGratis === 'Vencida') return <Etiqueta clases="bg-muted text-muted-foreground" texto="Vencida" detalle={p.gratisVenceEn ? `Venció ${formatearFecha(p.gratisVenceEn)}` : undefined} />
+  if (p.sesionesParaGratis === 0) return <span className="text-muted-foreground">No corresponde</span>
+
+  const faltan = SESIONES_PARA_GRATIS - p.sesionesParaGratis
+  const porGanar = faltan <= SESIONES_AVISO_GRATIS
+  return (
+    <Etiqueta
+      clases={porGanar ? 'bg-amber-50 text-amber-800' : 'bg-muted text-muted-foreground'}
+      texto={`${p.sesionesParaGratis} de ${SESIONES_PARA_GRATIS}`}
+      detalle={porGanar ? `Le ${faltan === 1 ? 'falta 1' : `faltan ${faltan}`}` : undefined}
+    />
+  )
+}
 
 // Varios datos van juntos en una celda para que la tabla quepa sin desplazarse.
 const COLUMNAS: Columna<ResumenPaciente>[] = [
@@ -66,6 +92,7 @@ const COLUMNAS: Columna<ResumenPaciente>[] = [
       />
     ),
   },
+  { titulo: 'Sesión gratis', celda: sesionGratis },
 ]
 
 interface TablaPacientesProps {

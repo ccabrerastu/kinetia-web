@@ -38,6 +38,12 @@ export interface ResumenPaciente {
   comproPaquete: number
   /** Fecha de su última sesión (asistió o faltó); null si no tuvo. */
   ultimaSesion: string | null
+  /** Asistencias de los últimos 6 meses a precio regular o convenio: van sumando hacia la sesión gratis. */
+  sesionesParaGratis: number
+  /** Su sesión gratis, si ya la ganó; null si todavía no. */
+  sesionGratis: 'Disponible' | 'Canjeada' | 'Vencida' | null
+  /** Hasta cuándo se puede canjear ("AAAA-MM-DD"); null si no la ha ganado. */
+  gratisVenceEn: string | null
   estado: EstadoPaciente
 }
 

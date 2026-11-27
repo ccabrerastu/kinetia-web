@@ -52,7 +52,20 @@ const columnas = (verPagos: (venta: ResumenVenta) => void): Columna<ResumenVenta
     numerica: true,
     celda: (venta) => <Apilado principal={<span className="block font-semibold whitespace-nowrap">{soles(venta.montoPagado)}</span>} detalle={<span className="whitespace-nowrap">Cobrado {soles(venta.cobrado)}</span>} />,
   },
-  { titulo: 'Saldo tras el pago', numerica: true, celda: (venta) => <span className="font-semibold whitespace-nowrap">{soles(venta.saldoPendiente)}</span> },
+  {
+    titulo: 'Saldo tras el pago',
+    numerica: true,
+    celda: (venta) => {
+      // Solo se marca en rojo la deuda vigente: el último pago de un paquete que todavía debe. En los pagos anteriores es un dato histórico
+      const debe = venta.esUltimoPago && venta.saldoActual !== null && venta.saldoActual > 0
+      return (
+        <Apilado
+          principal={<span className={cn('block font-semibold whitespace-nowrap', debe && 'text-destructive')}>{soles(venta.saldoPendiente)}</span>}
+          detalle={debe && <span className="inline-block rounded-full bg-destructive-soft px-2.5 py-0.5 text-xs font-bold tracking-wide text-destructive">DEBE</span>}
+        />
+      )
+    },
+  },
   {
     titulo: 'Sesiones',
     celda: (venta) => <Apilado principal={<span className="whitespace-nowrap">{venta.sesionesUsadas} de {venta.sesionesIncluidas} usadas</span>} detalle={`${venta.sesionesPorUsar} por usar`} />,

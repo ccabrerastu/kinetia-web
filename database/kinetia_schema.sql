@@ -315,6 +315,57 @@ CREATE TABLE tbSesionGratis (
   CONSTRAINT fk_tbSesGratis_ganadora  FOREIGN KEY (idCitaGanadora) REFERENCES tbCita (idCita)
 ) ENGINE=InnoDB;
 
+-- Evaluación clínica del paciente (la hoja que llenan los terapistas a mano): una por paciente, editable.
+-- Cada campo es texto libre. Un campo vacío se guarda como NULL (el backend convierte el texto en blanco en NULL).
+-- completa = 1 cuando están llenos todos los campos menos la re-evaluación (esa se escribe más adelante).
+-- Con completa = 0 (o sin evaluación) la historia clínica muestra "No se ha completado la evaluación".
+CREATE TABLE tbEvaluacionClinica (
+  idPaciente              INT UNSIGNED NOT NULL,
+  factores_personales       TEXT NULL, -- Factores personales
+  condicion_salud           TEXT NULL, -- Condición de salud
+  factores_ambientales      TEXT NULL, -- Factores ambientales
+  objetivo_paciente         TEXT NULL, -- Objetivo del paciente
+  analisis_tarea            TEXT NULL, -- Análisis de la tarea
+  facilitacion              TEXT NULL, -- Facilitación
+  desempeno_sensoriomotor   TEXT NULL, -- Puntos críticos del análisis: desempeño sensoriomotor (+ve / -ve)
+  control_postural          TEXT NULL, -- Puntos críticos del análisis: control postural
+  secuencias_movimientos    TEXT NULL, -- Puntos críticos del análisis: secuencias de movimientos selectivos
+  facilitacion_manual       TEXT NULL, -- Puntos críticos de la facilitación: manual (+ve / -ve)
+  facilitacion_verbal       TEXT NULL, -- Puntos críticos de la facilitación: verbal
+  facilitacion_ambiental    TEXT NULL, -- Puntos críticos de la facilitación: ambiental
+  diagnostico_funcional     TEXT NULL, -- Diagnóstico funcional
+  hipotesis_tratamiento     TEXT NULL, -- Hipótesis de tratamiento / de trabajo
+  identificacion_potencial  TEXT NULL, -- Identificación del potencial
+  tratamiento               TEXT NULL, -- Tratamiento
+  reevaluacion              TEXT NULL, -- Re-evaluación (se llena más adelante: no cuenta para marcarla completa)
+  completa                TINYINT(1) GENERATED ALWAYS AS (
+    factores_personales IS NOT NULL AND
+    condicion_salud IS NOT NULL AND
+    factores_ambientales IS NOT NULL AND
+    objetivo_paciente IS NOT NULL AND
+    analisis_tarea IS NOT NULL AND
+    facilitacion IS NOT NULL AND
+    desempeno_sensoriomotor IS NOT NULL AND
+    control_postural IS NOT NULL AND
+    secuencias_movimientos IS NOT NULL AND
+    facilitacion_manual IS NOT NULL AND
+    facilitacion_verbal IS NOT NULL AND
+    facilitacion_ambiental IS NOT NULL AND
+    diagnostico_funcional IS NOT NULL AND
+    hipotesis_tratamiento IS NOT NULL AND
+    identificacion_potencial IS NOT NULL AND
+    tratamiento IS NOT NULL
+  ) STORED,
+  idUsuarioRegistro       INT UNSIGNED NOT NULL,       -- quién la creó
+  creado_en               TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  idUsuarioActualizacion  INT UNSIGNED NOT NULL,       -- quién la editó por última vez
+  actualizado_en          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (idPaciente),
+  CONSTRAINT fk_tbEvaluacion_paciente   FOREIGN KEY (idPaciente)             REFERENCES tbPaciente (idPaciente),
+  CONSTRAINT fk_tbEvaluacion_registro   FOREIGN KEY (idUsuarioRegistro)      REFERENCES tbUsuario (idUsuario),
+  CONSTRAINT fk_tbEvaluacion_actualiza  FOREIGN KEY (idUsuarioActualizacion) REFERENCES tbUsuario (idUsuario)
+) ENGINE=InnoDB;
+
 ALTER TABLE tbCita
   ADD CONSTRAINT fk_tbCita_sesiongratis FOREIGN KEY (idSesionGratis) REFERENCES tbSesionGratis (idSesionGratis);
 
@@ -523,6 +574,8 @@ WHERE v.idVentaOrigen IS NULL
 -- Estado: "Sin pagos" (aún no compra nada), "En tratamiento" (tiene una cita programada o tuvo una sesión en los
 -- últimos 30 días) o "Inactivo" (compró pero lleva más de 30 días sin sesiones ni citas por venir).
 -- Cada pago (venta o abono) cuenta como un pago. Los canjes cuentan con S/ 0.
+-- Sesión gratis: sesiones_para_gratis cuenta las asistencias de los últimos 6 meses a precio regular o convenio (los canjes no cuentan).
+-- sesion_gratis es Disponible, Canjeada o Vencida si ya la ganó, y NULL si todavía no.
 CREATE VIEW vwPacienteResumen AS
 SELECT p.idPaciente, p.codigo AS codigo_paciente, p.nombres, p.apellidos,
        CONCAT(p.nombres, ' ', p.apellidos) AS paciente, p.dni, p.telefono,
@@ -541,6 +594,12 @@ SELECT p.idPaciente, p.codigo AS codigo_paciente, p.nombres, p.apellidos,
        COALESCE(pg.meses_con_pagos, 0) AS meses_con_pagos,
        COALESCE(pg.compro_paquete, 0) AS compro_paquete,
        ct.ultima_sesion,
+       COALESCE(ac.sesiones_para_gratis, 0) AS sesiones_para_gratis,
+       sg.vence_en AS gratis_vence_en,
+       CASE WHEN sg.idSesionGratis IS NULL THEN NULL
+            WHEN EXISTS (SELECT 1 FROM tbCita x WHERE x.idSesionGratis = sg.idSesionGratis AND x.estado <> 'cancelada') THEN 'Canjeada'
+            WHEN sg.vence_en >= CURDATE() THEN 'Disponible'
+            ELSE 'Vencida' END AS sesion_gratis,
        CASE WHEN pg.numero_pagos IS NULL THEN 'Sin pagos'
             WHEN ct.tiene_programada = 1 OR ct.ultima_sesion >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) THEN 'En tratamiento'
             ELSE 'Inactivo' END AS estado
@@ -558,7 +617,15 @@ LEFT JOIN (SELECT v.idPaciente, COUNT(*) AS numero_pagos, SUM(v.monto_pagado) AS
 LEFT JOIN (SELECT idPaciente,
                   MAX(CASE WHEN estado IN ('asistio', 'no_asistio') THEN fecha END) AS ultima_sesion,
                   MAX(estado = 'programada') AS tiene_programada
-           FROM tbCita GROUP BY idPaciente) ct ON ct.idPaciente = p.idPaciente;
+           FROM tbCita GROUP BY idPaciente) ct ON ct.idPaciente = p.idPaciente
+LEFT JOIN tbSesionGratis sg ON sg.idPaciente = p.idPaciente
+LEFT JOIN (SELECT c.idPaciente, COUNT(*) AS sesiones_para_gratis
+           FROM tbCita c
+           JOIN tbVenta v ON v.idVenta = c.idVenta
+           JOIN tbOrigenPrecio o ON o.idOrigenPrecio = v.idOrigenPrecio
+           WHERE c.estado = 'asistio' AND o.acumula_sesion_gratis = 1
+             AND c.fecha >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
+           GROUP BY c.idPaciente) ac ON ac.idPaciente = p.idPaciente;
 
 -- ---------------------------------------------------------------
 -- Datos iniciales

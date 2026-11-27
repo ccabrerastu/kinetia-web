@@ -6,7 +6,7 @@ import { Paginacion } from '@/components/ui/paginacion'
 import { useListaPaginada } from '@/lib/useListaPaginada'
 import { cn } from '@/lib/utils'
 import { TablaPacientes } from '../components/TablaPacientes'
-import { ESTADOS_PACIENTE } from '../estado'
+import { FILTROS_PACIENTE } from '../estado'
 import { listarPacientes } from '../pacientes.api'
 
 /** Todos los pacientes (12 por página) con cómo llegaron, qué compraron y su estado; se busca por nombre o DNI. */
@@ -22,8 +22,8 @@ export default function PacientesPage() {
       <div className="space-y-5">
         <CampoBusqueda value={buscar} onChange={cambiarBusqueda} />
 
-        <div role="group" aria-label="Filtrar por estado" className="flex flex-wrap gap-2">
-          {[undefined, ...ESTADOS_PACIENTE].map((opcion) => (
+        <div role="group" aria-label="Filtrar pacientes" className="flex flex-wrap gap-2">
+          {[undefined, ...FILTROS_PACIENTE].map((opcion) => (
             <button
               key={opcion ?? 'todos'}
               type="button"

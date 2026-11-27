@@ -31,6 +31,8 @@ export const ESTADOS_PACIENTE = ['En tratamiento', 'Inactivo', 'Sin pagos'] as c
 export const listaPacientesSchema = busquedaPaginadaSchema.extend({
   /** Si falta, se listan todos. */
   estado: z.enum(ESTADOS_PACIENTE, { error: 'El estado no es válido' }).optional(),
+  /** Solo los que ya tienen su sesión gratis disponible, o los que están por ganarla. */
+  gratis: z.enum(['disponible', 'por_ganar'], { error: 'El filtro de sesión gratis no es válido' }).optional(),
 })
 
 export type CrearPacienteDto = z.infer<typeof crearPacienteSchema>

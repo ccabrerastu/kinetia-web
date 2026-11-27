@@ -28,3 +28,6 @@ export const FILAS_POR_PAGINA = 12
 
 /** Tope de sesiones que un horario fijo puede agendar de una vez. */
 export const MAX_SESIONES_HORARIO_FIJO = 60
+
+/** Cuántas sesiones antes de la meta se considera que un paciente "está por ganar" su sesión gratis. */
+export const SESIONES_AVISO_SESION_GRATIS = 2

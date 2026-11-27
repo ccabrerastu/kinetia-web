@@ -34,6 +34,7 @@ export const rutasPacientes: Record<string, Objeto> = {
         parametroQuery('buscar', 'Nombre, apellido o DNI. Vacío = todos.', { type: 'string' }),
         parametroQuery('pagina', 'Número de página (empieza en 1).', { type: 'integer', minimum: 1, default: 1 }),
         parametroQuery('estado', 'Solo los pacientes de ese estado.', { type: 'string', enum: ['En tratamiento', 'Inactivo', 'Sin pagos'] }),
+        parametroQuery('gratis', 'Solo los que tienen su sesión gratis disponible, o los que están por ganarla (les faltan 2 sesiones o menos).', { type: 'string', enum: ['disponible', 'por_ganar'] }),
       ],
       responses: { 200: exito('Una página de pacientes', ref('ListaPacientes')), ...errores(400, 401) },
     },
