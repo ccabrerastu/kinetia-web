@@ -4,7 +4,7 @@ import { CAMPOS_EVALUACION, type EvaluacionDto } from '../schemas/historia.schem
 import { filtroBusqueda } from '../utils/busqueda'
 import { paginar } from '../utils/paginacion'
 
-/** Pacientes ordenados por apellido, de a 12, con el total para armar la paginación y si su evaluación está completa. */
+/** Pacientes ordenados por apellido, de a 8, con el total para armar la paginación y si su evaluación está completa. */
 export async function listar({ buscar, pagina }: BusquedaPaginadaDto) {
   const filtro = filtroBusqueda(buscar, ["CONCAT(nombres, ' ', apellidos)", 'dni'])
   const [{ total }] = await db.select<{ total: number }>(`SELECT COUNT(*) AS total FROM tbPaciente WHERE ${filtro.sql}`, filtro.params)

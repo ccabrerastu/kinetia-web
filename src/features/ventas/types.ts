@@ -114,7 +114,7 @@ export interface ResumenVenta {
   motivosConsulta: string | null
 }
 
-/** Una página de GET /api/ventas (12 pagos). */
+/** Una página de GET /api/ventas (8 pagos). */
 export interface ListaVentas {
   ventas: ResumenVenta[]
   total: number

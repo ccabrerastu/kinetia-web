@@ -57,7 +57,7 @@ export function pagosPendientes(idPaciente?: number) {
   )
 }
 
-/** Todos los pagos (cada venta y cada abono), los más recientes primero, de a 12; se busca por paciente o DNI. */
+/** Todos los pagos (cada venta y cada abono), los más recientes primero, de a 8; se busca por paciente o DNI. */
 export async function listarResumen({ buscar, pagina }: BusquedaPaginadaDto) {
   const filtro = filtroBusqueda(buscar, ['paciente', 'dni'])
   const [{ total }] = await db.select<{ total: number }>(`SELECT COUNT(*) AS total FROM vwVentaResumen WHERE ${filtro.sql}`, filtro.params)

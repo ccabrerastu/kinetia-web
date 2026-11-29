@@ -33,8 +33,9 @@ export const cancelarCita = (idCita: number, solicitud: SolicitudCancelacion) =>
 export const marcarAsistencia = (idCita: number, estado: Asistencia, observacion?: string) =>
   apiFetch<AsistenciaMarcada>(`/citas/${idCita}/asistencia`, { method: 'PATCH', body: { estado, observacion } })
 
-export const reprogramarCita = (idCita: number, horario: Pick<SolicitudCita, 'idFisioterapeuta' | 'fecha' | 'hora'>) =>
-  apiFetch<CitaDeAgenda>(`/citas/${idCita}/reprogramar`, { method: 'POST', body: horario })
+/** Reprogramar pide el nuevo horario y el motivo (el mismo catálogo que al cancelar). */
+export const reprogramarCita = (idCita: number, solicitud: Pick<SolicitudCita, 'idFisioterapeuta' | 'fecha' | 'hora'> & { idMotivoCancelacion: number }) =>
+  apiFetch<CitaDeAgenda>(`/citas/${idCita}/reprogramar`, { method: 'POST', body: solicitud })
 
 export const agendarHorarioFijo = (solicitud: SolicitudHorarioFijo) =>
   apiFetch<HorarioFijoCreado>('/citas/horario-fijo', { method: 'POST', body: solicitud })

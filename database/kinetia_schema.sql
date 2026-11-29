@@ -60,7 +60,7 @@ CREATE TABLE tbCanalCaptacion (
 CREATE TABLE tbMotivoCancelacion (
   idMotivoCancelacion  INT UNSIGNED NOT NULL AUTO_INCREMENT,
   nombre               VARCHAR(100) NOT NULL,
-  es_reprogramacion    TINYINT(1)   NOT NULL DEFAULT 0,  -- si 1, solo lo usa el sistema al reprogramar (no sale en la lista de cancelar)
+  es_reprogramacion    TINYINT(1)   NOT NULL DEFAULT 0,  -- si 1, es el motivo interno de las reprogramaciones antiguas (no sale en la lista). Hoy al reprogramar se elige un motivo normal
   activo               TINYINT(1)   NOT NULL DEFAULT 1,
   PRIMARY KEY (idMotivoCancelacion),
   UNIQUE KEY uq_tbMotivoCancelacion_nombre (nombre)
@@ -263,7 +263,7 @@ CREATE TABLE tbCita (
   fecha                DATE NOT NULL,
   hora                 TIME NOT NULL,               -- inicio del bloque horario
   -- 'cancelada' (a tiempo, hasta 1 h antes) NO descuenta sesión y se puede reprogramar.
-  -- Reprogramar = cancelar con el motivo de es_reprogramacion = 1 y crear otra cita con idCitaOrigen
+  -- Reprogramar = cancelar con el motivo elegido y crear otra cita con idCitaOrigen
   -- apuntando a la cancelada; así queda el rastro completo para el historial del paciente.
   -- 'no_asistio' (no vino o no canceló a tiempo) SÍ descuenta sesión.
   estado               ENUM('programada','asistio','no_asistio','cancelada') NOT NULL DEFAULT 'programada',
@@ -454,7 +454,8 @@ SELECT c.idCita, p.idPaciente, p.codigo AS codigo_paciente, CONCAT(p.nombres, ' 
        v.codigo AS codigo_venta,
        COALESCE(pq.nombre, 'Sesión gratis') AS paquete,
        CONCAT(f.nombres, ' ', COALESCE(f.apellidos, '')) AS fisioterapeuta,
-       m.nombre AS motivo_cancelacion, m.es_reprogramacion, c.cancelacion_obs, c.cancelado_en,
+       CASE WHEN m.es_reprogramacion = 1 THEN NULL ELSE m.nombre END AS motivo_cancelacion,
+       COALESCE(m.es_reprogramacion = 1 OR n.idCita IS NOT NULL, 0) AS es_reprogramacion, c.cancelacion_obs, c.cancelado_en,
        uc.usuario AS cancelado_por,
        ua.usuario AS asistencia_marcada_por, c.asistencia_en,
        c.idCitaOrigen, o.fecha AS reprogramada_de_fecha, o.hora AS reprogramada_de_hora,

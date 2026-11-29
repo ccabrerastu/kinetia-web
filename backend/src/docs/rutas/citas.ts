@@ -100,7 +100,7 @@ export const rutasCitas: Record<string, Objeto> = {
       tags: ['Citas'],
       summary: 'Reprogramar una cita',
       description:
-        'Cancela la cita con el motivo interno "Reprogramación" y crea la nueva en el horario indicado, ' +
+        'Cancela la cita con el motivo elegido (el mismo catálogo que al cancelar) y crea la nueva en el horario indicado, ' +
         'ligada a la original (idCitaOrigen) para el historial del paciente. Aplica las mismas reglas que agendar ' +
         '(cupo, horario de atención, orden de sesiones) y que cancelar (hasta 1 hora antes). ' +
         'Todo o nada: si el nuevo horario no vale, la cita original queda igual.',

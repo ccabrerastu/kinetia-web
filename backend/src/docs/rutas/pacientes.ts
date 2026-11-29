@@ -27,7 +27,7 @@ export const rutasPacientes: Record<string, Objeto> = {
       tags: ['Pacientes'],
       summary: 'Lista de pacientes con su resumen (cómo llegó, pagos y estado)',
       description:
-        'De a 12 por página, los más recientes primero. Estado: "Sin pagos" (aún no compra), "En tratamiento" (cita programada o sesión en los últimos 30 días) ' +
+        'De a 8 por página, los más recientes primero. Estado: "Sin pagos" (aún no compra), "En tratamiento" (cita programada o sesión en los últimos 30 días) ' +
         'o "Inactivo" (compró pero lleva más de 30 días sin sesiones ni citas por venir).',
       security: conSesion,
       parameters: [

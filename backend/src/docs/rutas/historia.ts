@@ -4,7 +4,7 @@ export const rutasHistoria: Record<string, Objeto> = {
   '/api/historia-clinica': {
     get: {
       tags: ['Historia clínica'],
-      summary: 'Lista de pacientes (12 por página)',
+      summary: 'Lista de pacientes (8 por página)',
       description: 'Ordenada por apellido. Se puede buscar por nombre, apellido o DNI.',
       security: conSesion,
       parameters: [

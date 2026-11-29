@@ -21,7 +21,7 @@ const PARAMETRO_DEL_FILTRO: Record<FiltroPaciente, string> = {
   'Por ganarla': 'gratis=por_ganar',
 }
 
-/** Una página de pacientes con su resumen (12 por página); se busca por nombre o DNI y se puede filtrar. */
+/** Una página de pacientes con su resumen (8 por página); se busca por nombre o DNI y se puede filtrar. */
 export const listarPacientes = (buscar: string, pagina: number, filtro?: FiltroPaciente) => {
   const extra = filtro ? `&${PARAMETRO_DEL_FILTRO[filtro].split('=').map(encodeURIComponent).join('=')}` : ''
   return apiFetch<ListaPacientes>(`/pacientes/resumen?buscar=${encodeURIComponent(buscar)}&pagina=${pagina}${extra}`)

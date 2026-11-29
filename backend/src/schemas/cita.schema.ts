@@ -35,6 +35,11 @@ export const cancelarCitaSchema = z.object({
   observacion: textoOpcionalSchema('La observación', 255),
 })
 
+/** Reprogramar: el nuevo horario y el motivo (el mismo catálogo que al cancelar). */
+export const reprogramarCitaSchema = horarioCitaSchema.extend({
+  idMotivoCancelacion: idSchema,
+})
+
 export const asistenciaCitaSchema = z.object({
   estado: z.enum(['asistio', 'no_asistio'], { error: 'El estado debe ser "asistio" o "no_asistio"' }),
   observacion: textoOpcionalSchema('La observación', 500),
@@ -66,6 +71,7 @@ export const buscarSesionesSchema = z
 export type HorarioCitaDto = z.infer<typeof horarioCitaSchema>
 export type HorarioFijoDto = z.infer<typeof horarioFijoSchema>
 export type AgendarCitaDto = z.infer<typeof agendarCitaSchema>
+export type ReprogramarCitaDto = z.infer<typeof reprogramarCitaSchema>
 export type CancelarCitaDto = z.infer<typeof cancelarCitaSchema>
 export type AsistenciaCitaDto = z.infer<typeof asistenciaCitaSchema>
 export type AgendaDto = z.infer<typeof agendaSchema>

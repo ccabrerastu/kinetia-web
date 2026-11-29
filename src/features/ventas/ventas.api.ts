@@ -15,7 +15,7 @@ export function registrarVenta(solicitud: SolicitudVenta, comprobante: File | nu
 export const obtenerPagosPendientes = (idPaciente?: number) =>
   apiFetch<PagoPendiente[]>(`/ventas/pendientes${idPaciente === undefined ? '' : `?idPaciente=${idPaciente}`}`)
 
-/** Una página de ventas (12 por página); `buscar` filtra por nombre, apellido o DNI del paciente. */
+/** Una página de ventas (8 por página); `buscar` filtra por nombre, apellido o DNI del paciente. */
 export const listarVentas = (buscar: string, pagina: number) =>
   apiFetch<ListaVentas>(`/ventas?buscar=${encodeURIComponent(buscar)}&pagina=${pagina}`)
 

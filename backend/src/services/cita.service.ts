@@ -13,6 +13,7 @@ import type {
   BuscarSesionesDto,
   CancelarCitaDto,
   HorarioCitaDto,
+  ReprogramarCitaDto,
 } from '../schemas/cita.schema'
 import { filtroBusqueda } from '../utils/busqueda'
 import { formatearFecha, normalizarHora } from '../utils/fechas'
@@ -241,13 +242,18 @@ function exigirProgramada(cita: CitaParaCambio) {
   if (cita.estado !== 'programada') throw AppError.conflict(`La cita ya está ${cita.estado.replace('_', ' ')}`)
 }
 
-/** Cancela a tiempo (hasta 1 hora antes): no descuenta la sesión y se puede reprogramar. */
-export async function cancelar(idCita: number, datos: CancelarCitaDto, idUsuario: number) {
+/** El motivo debe estar en el catálogo que se ofrece al cancelar y al reprogramar. */
+async function exigirMotivoDeCancelacion(idMotivoCancelacion: number) {
   await db.exigir(
     'SELECT 1 FROM tbMotivoCancelacion WHERE idMotivoCancelacion = ? AND activo = 1 AND es_reprogramacion = 0',
-    [datos.idMotivoCancelacion],
-    'El motivo de cancelación no existe',
+    [idMotivoCancelacion],
+    'El motivo no existe',
   )
+}
+
+/** Cancela a tiempo (hasta 1 hora antes): no descuenta la sesión y se puede reprogramar. */
+export async function cancelar(idCita: number, datos: CancelarCitaDto, idUsuario: number) {
+  await exigirMotivoDeCancelacion(datos.idMotivoCancelacion)
   await withTransaction((tx) => cancelarEnTransaccion(tx, idCita, datos, idUsuario))
   return { idCita, estado: 'cancelada' }
 }
@@ -271,22 +277,18 @@ async function cancelarEnTransaccion(tx: Db, idCita: number, datos: CancelarCita
 }
 
 /**
- * Pasa una cita a otro día u hora: cancela la original con el motivo interno "Reprogramación" y crea la nueva
- * apuntando a ella (idCitaOrigen). Todo en una transacción: si el nuevo horario no vale, la original queda como estaba.
- * Con las dos filas enlazadas, el historial del paciente muestra de qué día a qué día se movió y quién lo hizo.
+ * Pasa una cita a otro día u hora: cancela la original con el motivo elegido (el mismo catálogo que al cancelar) y crea
+ * la nueva apuntando a ella (idCitaOrigen). Todo en una transacción: si el nuevo horario no vale, la original queda como estaba.
+ * Con las dos filas enlazadas, el historial del paciente muestra de qué día a qué día se movió, por qué y quién lo hizo.
  */
-export async function reprogramar(idCita: number, horario: HorarioCitaDto, idUsuario: number) {
+export async function reprogramar(idCita: number, { idMotivoCancelacion, ...horario }: ReprogramarCitaDto, idUsuario: number) {
+  await exigirMotivoDeCancelacion(idMotivoCancelacion)
   const idNueva = await withTransaction(async (tx) => {
-    const motivo = await tx.exigir<{ idMotivoCancelacion: number }>(
-      'SELECT idMotivoCancelacion FROM tbMotivoCancelacion WHERE es_reprogramacion = 1 AND activo = 1',
-      [],
-      'Falta el motivo de reprogramación en el catálogo',
-    )
     const observacion = `Reprogramada para el ${formatearFecha(horario.fecha)} a las ${normalizarHora(horario.hora).slice(0, 5)}`
     const original = await cancelarEnTransaccion(
       tx,
       idCita,
-      { idMotivoCancelacion: motivo.idMotivoCancelacion, observacion },
+      { idMotivoCancelacion, observacion },
       idUsuario,
     )
     const fuente = original.idVenta !== null ? { idVenta: original.idVenta } : { idSesionGratis: original.idSesionGratis ?? undefined }

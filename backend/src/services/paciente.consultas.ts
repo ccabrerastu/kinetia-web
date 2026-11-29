@@ -21,7 +21,7 @@ function filtrosExtra({ estado, gratis }: Pick<ListaPacientesDto, 'estado' | 'gr
   return { condiciones, params }
 }
 
-/** Pacientes con su resumen (cómo llegó, pagos, estado, sesión gratis), los más recientes primero, de a 12; se busca por nombre o DNI. */
+/** Pacientes con su resumen (cómo llegó, pagos, estado, sesión gratis), los más recientes primero, de a 8; se busca por nombre o DNI. */
 export async function listarResumen({ buscar, pagina, estado, gratis }: ListaPacientesDto) {
   const busqueda = filtroBusqueda(buscar, ['paciente', 'dni'])
   const extra = filtrosExtra({ estado, gratis })

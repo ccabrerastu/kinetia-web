@@ -56,7 +56,7 @@ export function notasDeLaSesion(sesion: SesionHistorial): string[] {
   if (sesion.esHorarioFijo) notas.push('Horario fijo')
   if (sesion.estado === 'cancelada') {
     if (sesion.esReprogramacion) {
-      notas.push(sesion.cancelacionObs ?? 'Reprogramada')
+      notas.push(`${sesion.cancelacionObs ?? 'Reprogramada'}${sesion.motivoCancelacion ? ` · Motivo: ${sesion.motivoCancelacion}` : ''}`)
     } else {
       notas.push(`Cancelada: ${sesion.motivoCancelacion}${sesion.cancelacionObs ? ` (${sesion.cancelacionObs})` : ''}`)
     }

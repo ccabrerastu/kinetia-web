@@ -290,7 +290,14 @@ export const esquemas: Record<string, Objeto> = {
       },
     },
   },
-  ReprogramarCita: horarioCita,
+  ReprogramarCita: {
+    ...horarioCita,
+    required: [...(horarioCita.required as string[]), 'idMotivoCancelacion'],
+    properties: {
+      ...propiedadesHorario,
+      idMotivoCancelacion: { ...id, description: 'Motivo, del mismo catálogo que al cancelar.' },
+    },
+  },
   HorarioFijo: {
     type: 'object',
     required: ['idVenta', 'idFisioterapeuta', 'fecha', 'hora'],

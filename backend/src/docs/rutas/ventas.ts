@@ -4,7 +4,7 @@ export const rutasVentas: Record<string, Objeto> = {
   '/api/ventas': {
     get: {
       tags: ['Pagos'],
-      summary: 'Lista de ventas (12 por página)',
+      summary: 'Lista de ventas (8 por página)',
       description:
         'Una fila por cada pago (cada venta y cada abono): lo pagado ahí, lo cobrado a esa fecha, el saldo pendiente, las sesiones usadas y por usar. ' +
         'Las más recientes primero. Se puede buscar por nombre del paciente o DNI.',

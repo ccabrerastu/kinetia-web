@@ -13,7 +13,7 @@ import { useExportarVentas } from '../hooks/useExportarVentas'
 import type { ResumenVenta } from '../types'
 import { listarVentas } from '../ventas.api'
 
-/** Todos los pagos (12 por página) con lo cobrado, el saldo y las sesiones; se busca por paciente o DNI. */
+/** Todos los pagos (8 por página) con lo cobrado, el saldo y las sesiones; se busca por paciente o DNI. */
 export default function VentasPage() {
   const { buscar, lista, cambiarBusqueda, irAPagina } = useListaPaginada(listarVentas)
   const { exportando, error, exportar } = useExportarVentas()

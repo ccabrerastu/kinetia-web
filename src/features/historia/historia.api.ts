@@ -2,7 +2,7 @@ import { apiFetch } from '@/lib/api'
 import type { ClaveEvaluacion } from './evaluacion'
 import type { Evaluacion, HistoriaClinica, ListaHistoria } from './types'
 
-/** Una página de pacientes (12 por página); `buscar` filtra por nombre, apellido o DNI. */
+/** Una página de pacientes (8 por página); `buscar` filtra por nombre, apellido o DNI. */
 export const listarHistoria = (buscar: string, pagina: number) =>
   apiFetch<ListaHistoria>(`/historia-clinica?buscar=${encodeURIComponent(buscar)}&pagina=${pagina}`)
 
