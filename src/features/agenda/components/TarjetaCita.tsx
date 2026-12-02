@@ -9,11 +9,9 @@ import { AccionesCita } from './AccionesCita'
 interface TarjetaCitaProps {
   cita: CitaDeAgenda
   catalogos: Catalogos
-  /** Se llama tras cambiar la cita; `aviso` trae un mensaje para mostrar (ej. sesión gratis ganada). */
   alCambiar: (aviso?: string) => void
 }
 
-/** Una cita con todos sus datos y lo que se puede hacer con ella. Va dentro de una lista (`ul`). */
 export function TarjetaCita({ cita, catalogos, alCambiar }: TarjetaCitaProps) {
   return (
     <li className={cn('rounded-xl border-l-4 px-4 py-3', ESTILO_ESTADO[cita.estado])}>

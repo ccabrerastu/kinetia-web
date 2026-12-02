@@ -7,7 +7,6 @@ import type { PagoPendiente } from '../types'
 
 interface AvisoAbonoProps {
   idPaciente: number
-  /** Abono que se está registrando ahora, si lo hay. */
   abono: PagoPendiente | null
   onActivar: (pendiente: PagoPendiente) => void
   onCancelar: () => void
@@ -16,7 +15,6 @@ interface AvisoAbonoProps {
 const detalleSaldo = (pendiente: PagoPendiente) =>
   pendiente.saldo === null ? '' : ` · Saldo ${formatearSoles(pendiente.saldo)}`
 
-/** Avisa si el paciente debe un abono (2.º o 3.º) y permite registrarlo en este mismo formulario. */
 export function AvisoAbono({ idPaciente, abono, onActivar, onCancelar }: AvisoAbonoProps) {
   const pendientes = usePagosPendientes(idPaciente)
 

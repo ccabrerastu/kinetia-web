@@ -39,7 +39,6 @@ const AZUL: Color = [0, 18, 66]
 const GRIS: Color = [100, 108, 130]
 const AZUL_CLARO: Color = [239, 243, 250]
 const BLANCO: Color = [255, 255, 255]
-// Cabeceras de las tablas de pagos y sesiones: ese azul (el de la librería de tablas) con la letra oscura del texto de las tablas
 const AZUL_CABECERA: Color = [41, 128, 185]
 const TEXTO_CABECERA: Color = [30, 30, 45]
 
@@ -114,7 +113,6 @@ function dibujarEncabezados(
   for (let pagina = 1; pagina <= total; pagina++) {
     doc.setPage(pagina)
 
-    // Fondo azul institucional
     doc.setFillColor(...AZUL)
     doc.rect(
       0,
@@ -124,7 +122,6 @@ function dibujarEncabezados(
       'F'
     )
 
-    // Logo centrado
     doc.addImage(
       logo.dataUrl,
       'PNG',
@@ -134,7 +131,6 @@ function dibujarEncabezados(
       altoLogo
     )
 
-    // Título principal
     doc.setTextColor(...BLANCO)
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(12)
@@ -146,7 +142,6 @@ function dibujarEncabezados(
       { align: 'center' }
     )
 
-    // Nombre del centro
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(7)
 
@@ -157,7 +152,6 @@ function dibujarEncabezados(
       { align: 'center' }
     )
 
-    // Fecha de exportación
     doc.setFontSize(7)
     doc.setTextColor(215, 223, 239)
 
@@ -302,7 +296,6 @@ export async function exportarHistoriaPdf({
   sesiones,
   sesionGratis,
 }: HistoriaClinica) {
-
   const [
     { jsPDF: JsPdf },
     { default: autoTable },
@@ -442,8 +435,6 @@ export async function exportarHistoriaPdf({
     const ancho = anchoContenido(doc)
     const texto = (clave: ClaveEvaluacion) => evaluacion[clave] || '-'
 
-    // Toda la hoja es UNA tabla pegada, como el formato original. Se arma sobre una cuadrícula de 12 columnas
-    // (así caben bloques de 1, 2, 3 y 4 celdas) más una columna fija casi invisible al inicio (ver `unir`).
     const COLUMNAS = 12
     const ANCHO_UNION = 0.1
     const celdaCabecera = (contenido: string, columnas: number): CellDef => ({
@@ -461,7 +452,6 @@ export async function exportarHistoriaPdf({
       colSpan: columnas,
       styles: { minCellHeight: 14, valign: 'top', fontStyle: 'bold', textColor: GRIS },
     })
-    // Esa celda invisible abarca todas las filas de un bloque: así su encabezado y su contenido no se separan al cortar de página
     const unir = (filas: number): CellDef => ({
       content: '',
       rowSpan: filas,
@@ -526,7 +516,6 @@ export async function exportarHistoriaPdf({
       y
     )
   } else {
-
     y = dibujarTabla({
       startY: y,
 
@@ -597,8 +586,6 @@ export async function exportarHistoriaPdf({
       y
     )
   } else {
-
-    // Suma de pagos
     const total = pagos.reduce(
       (suma, pago) => suma + pago.montoPagado,
       0
@@ -678,7 +665,6 @@ export async function exportarHistoriaPdf({
   }
 
   if (sesionGratis) {
-
     const detalle = sesionGratis.canjeadaEl
       ? `la canjeó el ${formatearFecha(sesionGratis.canjeadaEl)}`
       : `puede canjearla hasta el ${formatearFecha(sesionGratis.venceEn)}`
@@ -689,7 +675,6 @@ export async function exportarHistoriaPdf({
       y + 9
     )
 
-    // Caja informativa
     const ancho = anchoContenido(doc)
 
     const texto = `Ganó una sesión gratis: ${detalle}.`

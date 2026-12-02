@@ -14,10 +14,9 @@ interface SeccionPagoProps {
   catalogos: Catalogos
 }
 
-/** Paquete, origen del precio, monto, medio de pago y comprobante. */
 export function SeccionPago({ form, catalogos }: SeccionPagoProps) {
   const { valores, errores, abono, comprobante, contexto, enviando, cambiar } = form
-  const bloqueado = enviando || abono !== null // en un abono estos datos ya vienen de la primera venta
+  const bloqueado = enviando || abono !== null
 
   return (
     <div className="space-y-5">
@@ -111,7 +110,6 @@ export function SeccionPago({ form, catalogos }: SeccionPagoProps) {
   )
 }
 
-/** Muestra cuánto cuesta (o cuánto falta) y permite llenar el monto con un toque. */
 function PrecioReferencia({ form }: { form: ReturnType<typeof useVentaForm> }) {
   const { abono, contexto, enviando, usarMontoCompleto } = form
 

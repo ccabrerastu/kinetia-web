@@ -21,7 +21,6 @@ const COLUMNAS: Columna<PagoHistorial>[] = [
   { titulo: 'Registró', celda: (pago) => pago.registradoPor },
 ]
 
-/** Cada pago del paciente: cuándo pagó, qué paquete, cuánto y cómo. */
 export function TablaPagos({ pagos }: { pagos: PagoHistorial[] }) {
   return (
     <TablaResponsive columnas={COLUMNAS} filas={pagos} clave={(pago) => pago.idVenta} descripcion="Pagos del paciente" vacio="Todavía no tiene pagos." />

@@ -12,11 +12,6 @@ interface Respuesta<T> {
   estado: EstadoConsulta<T>
 }
 
-/**
- * Pide datos al servidor cada vez que cambian los `parametros` y descarta las respuestas atrasadas.
- * Si `parametros` es null no pide nada (el estado queda "inactivo"). `esperaMs` retrasa la petición
- * mientras el usuario sigue escribiendo.
- */
 export function useConsulta<P, T>(
   parametros: P | null,
   pedir: (parametros: P) => Promise<T>,
@@ -27,7 +22,7 @@ export function useConsulta<P, T>(
   const ultimo = useRef({ parametros, pedir })
 
   useEffect(() => {
-    ultimo.current = { parametros, pedir } // `pedir` cambia en cada render; lo único que dispara una consulta nueva es la clave
+    ultimo.current = { parametros, pedir }
   })
 
   useEffect(() => {
@@ -52,6 +47,5 @@ export function useConsulta<P, T>(
   }, [clave, esperaMs])
 
   if (clave === null) return { estado: 'inactivo' }
-  // Mientras no llegue la respuesta de la consulta actual se muestra "cargando": nunca datos de otra consulta.
   return respuesta?.clave === clave ? respuesta.estado : { estado: 'cargando' }
 }

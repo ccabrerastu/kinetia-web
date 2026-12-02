@@ -9,14 +9,12 @@ import type { OpcionCita } from '../opciones-cita'
 
 interface OpcionesCitaProps {
   opciones: EstadoConsulta<OpcionCita[]>
-  /** Clave de la opción elegida. */
   value: string | null
   onChange: (clave: string) => void
   error?: string
   disabled?: boolean
 }
 
-/** Qué sesión usará el paciente: uno de sus paquetes con sesiones, o su sesión gratis. */
 export function OpcionesCita({ opciones, value, onChange, error, disabled }: OpcionesCitaProps) {
   if (opciones.estado === 'inactivo') return <p className="text-sm text-muted-foreground">Elige primero al paciente.</p>
   if (opciones.estado === 'cargando') return <Cargando texto="Buscando sus sesiones…" />
@@ -95,7 +93,6 @@ function Icono({ opcion }: { opcion: OpcionCita }) {
   )
 }
 
-/** Paquete que no admite más citas por ahora (falta el segundo abono): se muestra pero no se puede elegir. */
 function TarjetaBloqueada({ opcion }: { opcion: OpcionCita }) {
   return (
     <div className="flex items-start gap-3 rounded-xl border border-dashed border-border bg-muted p-3.5 sm:p-4">

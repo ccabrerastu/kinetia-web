@@ -2,7 +2,6 @@ import { formatearFechaHora } from '@/lib/texto'
 import { ETIQUETA_GENERO, fechaNacimientoConEdad } from '../formato'
 import type { DatosPersonales } from '../types'
 
-/** Los datos personales tal como se ingresaron al registrar al paciente. */
 export function DatosPersonalesHistoria({ paciente }: { paciente: DatosPersonales }) {
   const datos: [string, string][] = [
     ['Código', paciente.codigo],

@@ -9,7 +9,6 @@ import { TablaPacientes } from '../components/TablaPacientes'
 import { FILTROS_PACIENTE } from '../estado'
 import { listarPacientes } from '../pacientes.api'
 
-/** Todos los pacientes (8 por página) con cómo llegaron, qué compraron y su estado; se busca por nombre o DNI. */
 export default function PacientesPage() {
   const { buscar, filtro: estado, lista, cambiarBusqueda, cambiarFiltro, irAPagina } = useListaPaginada(listarPacientes)
 

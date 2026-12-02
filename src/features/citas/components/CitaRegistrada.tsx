@@ -9,7 +9,6 @@ interface CitaRegistradaProps {
   alAgendarOtra: () => void
 }
 
-/** Confirmación tras agendar: a quién, qué sesión es, cuándo y con quién. */
 export function CitaRegistrada({ cita, alAgendarOtra }: CitaRegistradaProps) {
   const filas: [string, string][] = [
     ['Paciente', cita.paciente],

@@ -9,14 +9,12 @@ interface PaginacionProps {
   onCambiar: (pagina: number) => void
 }
 
-/** Las páginas que se muestran: la primera, la última y las vecinas de la actual (con "…" entre medio). */
 function paginasVisibles(pagina: number, totalPaginas: number): (number | 'puntos-antes' | 'puntos-despues')[] {
   if (totalPaginas <= 7) return Array.from({ length: totalPaginas }, (_, indice) => indice + 1)
   const cercanas = [pagina - 1, pagina, pagina + 1].filter((n) => n > 1 && n < totalPaginas)
   return [1, ...(cercanas[0] > 2 ? ['puntos-antes' as const] : []), ...cercanas, ...(cercanas[cercanas.length - 1] < totalPaginas - 1 ? ['puntos-despues' as const] : []), totalPaginas]
 }
 
-/** "Mostrando 13–24 de 30" con los botones para cambiar de página. En el celular solo Anterior / Siguiente. */
 export function Paginacion({ pagina, totalPaginas, total, porPagina, onCambiar }: PaginacionProps) {
   if (total === 0) return null
   const desde = (pagina - 1) * porPagina + 1

@@ -9,7 +9,6 @@ interface UsuarioRegistradoProps {
   alRegistrarOtro: () => void
 }
 
-/** Confirmación tras crear el usuario: sus datos de acceso (sin la contraseña) y los siguientes pasos. */
 export function UsuarioRegistrado({ usuario, alRegistrarOtro }: UsuarioRegistradoProps) {
   const filas: [string, string][] = [
     ['Nombre', `${usuario.nombres} ${usuario.apellidos}`],

@@ -14,11 +14,9 @@ import ventaRoutes from './venta.routes'
 
 const router = Router()
 
-// Públicas
 router.get('/health', salud)
 router.use('/auth', authRoutes)
 
-// Requieren sesión
 router.use(autenticar)
 router.get('/catalogos', catalogo.obtener)
 router.use('/pacientes', pacienteRoutes)
@@ -26,7 +24,6 @@ router.use('/ventas', ventaRoutes)
 router.use('/citas', citaRoutes)
 router.use('/historia-clinica', historiaRoutes)
 
-// Solo administrador
 router.get('/usuarios', autorizar(ROLES.ADMIN), usuario.listar)
 router.post('/usuarios', autorizar(ROLES.ADMIN), usuario.crear)
 router.post('/logo', autorizar(ROLES.ADMIN), subirLogo, logo.subir)

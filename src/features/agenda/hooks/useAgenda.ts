@@ -5,10 +5,8 @@ import { hoyISO } from '@/lib/texto'
 import { useConsulta } from '@/lib/useConsulta'
 import { diasDeLaSemana } from '../agrupar'
 
-/** Posición (0 = lunes) de hoy dentro de la semana; si hoy no cae en ella, el primer día. */
 const indiceDeHoy = (hoy: string, lunes: string) => Math.max(0, diasDeLaSemana(lunes).findIndex((dia) => dia.fecha === hoy))
 
-/** Semana que se está viendo, el día elegido (en celular) y las citas de esa semana. */
 export function useAgenda() {
   const [hoy] = useState(hoyISO)
   const semanaDeHoy = semanaInicial(hoy)

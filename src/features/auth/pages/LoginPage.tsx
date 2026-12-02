@@ -17,7 +17,6 @@ export default function LoginPage() {
             className="mb-7"
           />
 
-          {/* Al iniciar sesión, el guard de la ruta (RutaPublica) lleva a la pantalla que se quería abrir. */}
           <LoginForm />
 
           <p className="mt-6 text-center text-sm text-muted-foreground">

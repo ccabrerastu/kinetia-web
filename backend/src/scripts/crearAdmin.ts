@@ -1,7 +1,3 @@
-/**
- * Crea el primer usuario administrador.
- * Uso: npm run crear-admin -- <usuario> <contraseña> "<Nombres>" "<Apellidos>"
- */
 import { cerrarPool, db } from '../config/db'
 import { ROLES } from '../config/negocio'
 import { crearUsuarioSchema } from '../schemas/usuario.schema'
@@ -13,7 +9,7 @@ async function main() {
   if (!rol) throw new Error('No existe el rol admin: ejecuta primero database/kinetia_schema.sql')
 
   const datos = crearUsuarioSchema.parse({ usuario, password, nombres, apellidos, idRol: rol.idRol })
-  const creado = await usuarioService.crear(datos, null) // el primer administrador no lo crea nadie
+  const creado = await usuarioService.crear(datos, null)
   console.log('Administrador creado:', creado)
 }
 

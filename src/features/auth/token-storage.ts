@@ -1,7 +1,6 @@
 export const CLAVE_TOKEN = 'kinetia.token'
 const CLAVE = CLAVE_TOKEN
 
-/** El almacenamiento puede no estar disponible (modo privado, datos bloqueados): nunca debe romper la app. */
 export const tokenStorage = {
   obtener(): string | null {
     try {
@@ -15,7 +14,6 @@ export const tokenStorage = {
     try {
       localStorage.setItem(CLAVE, token)
     } catch {
-      /* sin almacenamiento: la sesión dura solo hasta recargar la página */
     }
   },
 
@@ -23,7 +21,6 @@ export const tokenStorage = {
     try {
       localStorage.removeItem(CLAVE)
     } catch {
-      /* nada que limpiar */
     }
   },
 }

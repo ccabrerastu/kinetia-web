@@ -6,7 +6,6 @@ interface CampoBusquedaProps {
   onChange: (texto: string) => void
 }
 
-/** Caja para buscar a un paciente por nombre, apellido o DNI en las listas. */
 export function CampoBusqueda({ value, onChange }: CampoBusquedaProps) {
   return (
     <FormField

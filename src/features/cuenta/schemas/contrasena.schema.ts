@@ -1,13 +1,11 @@
 import { z } from 'zod'
 
-/** Lo que se escribe en la ventana: todo texto. */
 export interface ContrasenaFormValues {
   contrasenaActual: string
   contrasenaNueva: string
   confirmacion: string
 }
 
-/** Reglas iguales a las del servidor (backend/src/schemas/auth.schema.ts), más repetir la nueva. */
 export const contrasenaSchema = z
   .object({
     contrasenaActual: z.string().min(1, 'Ingresa tu contraseña actual'),

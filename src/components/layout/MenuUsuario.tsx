@@ -10,7 +10,6 @@ import { cn } from '@/lib/utils'
 interface OpcionProps {
   icono: LucideIcon
   onSelect: () => void
-  /** Acción que cierra o destruye algo: se pinta en rojo suave. */
   peligro?: boolean
   children: ReactNode
 }
@@ -30,10 +29,6 @@ function Opcion({ icono: Icono, onSelect, peligro, children }: OpcionProps) {
   )
 }
 
-/**
- * Usuario con la sesión abierta, siempre visible en la barra superior. Al tocarlo se despliega
- * un menú con "Cambiar contraseña" y "Cerrar sesión". En el celular solo se ven las iniciales.
- */
 export function MenuUsuario() {
   const { sesion, cerrarSesion } = useAuth()
   const [cambiandoContrasena, setCambiandoContrasena] = useState(false)
@@ -42,7 +37,6 @@ export function MenuUsuario() {
 
   return (
     <>
-      {/* modal={false}: así el menú no bloquea la página mientras se abre la ventana de contraseña */}
       <DropdownMenu.Root modal={false}>
         <DropdownMenu.Trigger
           aria-label={`Menú de ${usuario.nombres}`}

@@ -7,7 +7,6 @@ import type { ResumenPaciente } from '../types'
 
 const dia = (fechaHora: string | null) => (fechaHora ? formatearFecha(fechaHora.slice(0, 10)) : '-')
 
-/** Dos líneas en la misma celda: el dato y, debajo y más tenue, lo que lo acompaña. */
 const Apilado = ({ principal, detalle }: { principal: ReactNode; detalle?: ReactNode }) => (
   <>
     {principal}
@@ -17,7 +16,6 @@ const Apilado = ({ principal, detalle }: { principal: ReactNode; detalle?: React
 
 const meses = (n: number) => `${n} ${n === 1 ? 'mes' : 'meses'} con pagos`
 
-/** Etiqueta de color con una línea tenue debajo. */
 const Etiqueta = ({ clases, texto, detalle }: { clases: string; texto: string; detalle?: string }) => (
   <>
     <span className={cn('inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap', clases)}>{texto}</span>
@@ -25,7 +23,6 @@ const Etiqueta = ({ clases, texto, detalle }: { clases: string; texto: string; d
   </>
 )
 
-/** Su sesión gratis si ya la ganó; si no, cuánto lleva hacia ella (resaltado cuando le faltan pocas). */
 function sesionGratis(p: ResumenPaciente) {
   if (p.sesionGratis === 'Disponible') return <Etiqueta clases="bg-emerald-50 text-emerald-800" texto="Disponible" detalle={p.gratisVenceEn ? `Vence ${formatearFecha(p.gratisVenceEn)}` : undefined} />
   if (p.sesionGratis === 'Canjeada') return <Etiqueta clases="bg-brand-50 text-brand-800" texto="Canjeada" />
@@ -43,7 +40,6 @@ function sesionGratis(p: ResumenPaciente) {
   )
 }
 
-// Varios datos van juntos en una celda para que la tabla quepa sin desplazarse.
 const COLUMNAS: Columna<ResumenPaciente>[] = [
   {
     titulo: 'Paciente',
@@ -97,11 +93,9 @@ const COLUMNAS: Columna<ResumenPaciente>[] = [
 
 interface TablaPacientesProps {
   pacientes: ResumenPaciente[]
-  /** Hay una búsqueda o un filtro en curso: si no hay resultados, el mensaje lo dice. */
   filtrando: boolean
 }
 
-/** Cada paciente con cómo llegó, qué compró, cuánto pagó y su estado. En el celular, una tarjeta por paciente. */
 export function TablaPacientes({ pacientes, filtrando }: TablaPacientesProps) {
   return (
     <TablaResponsive

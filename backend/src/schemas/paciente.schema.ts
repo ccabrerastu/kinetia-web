@@ -25,13 +25,10 @@ export const buscarPacientesSchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),
 })
 
-/** Estados de la lista de Pacientes (los calcula la vista vwPacienteResumen). */
 export const ESTADOS_PACIENTE = ['En tratamiento', 'Inactivo', 'Sin pagos'] as const
 
 export const listaPacientesSchema = busquedaPaginadaSchema.extend({
-  /** Si falta, se listan todos. */
   estado: z.enum(ESTADOS_PACIENTE, { error: 'El estado no es válido' }).optional(),
-  /** Solo los que ya tienen su sesión gratis disponible, o los que están por ganarla. */
   gratis: z.enum(['disponible', 'por_ganar'], { error: 'El filtro de sesión gratis no es válido' }).optional(),
 })
 

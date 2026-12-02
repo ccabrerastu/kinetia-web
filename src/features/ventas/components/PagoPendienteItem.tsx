@@ -5,7 +5,6 @@ import { formatearFecha, formatearSoles } from '@/lib/texto'
 import { ordinalAbono } from '../abonos'
 import type { PagoPendiente } from '../types'
 
-/** Fila de la lista de pagos pendientes: quién debe, cuánto, y el botón para cobrar el abono que falta. */
 export function PagoPendienteItem({ pendiente }: { pendiente: PagoPendiente }) {
   const { idPaciente, idVenta, paciente, codigoPaciente, telefono, paquetePagado, fechaVenta, saldo, numeroAbono } = pendiente
 

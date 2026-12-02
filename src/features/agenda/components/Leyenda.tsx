@@ -1,7 +1,6 @@
 import { cn } from '@/lib/utils'
 import { ESTILO_ESTADO, ETIQUETA_ESTADO } from '../estados'
 
-/** Qué significa cada color de las citas. */
 export function Leyenda() {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground" aria-label="Colores de las citas">

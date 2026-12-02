@@ -18,7 +18,6 @@ interface PrecioPaquete {
 const activos = (columnas: string, tabla: string, orden: string) =>
   db.select(`SELECT ${columnas} FROM ${tabla} WHERE activo = 1 ORDER BY ${orden}`)
 
-/** Todos los catálogos activos en una sola consulta, para llenar los combos de los formularios. */
 export async function obtenerCatalogos() {
   const [paquetes, precios, ...catalogos] = await Promise.all([
     db.select<Paquete>(

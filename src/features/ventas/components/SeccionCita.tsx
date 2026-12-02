@@ -7,7 +7,6 @@ interface SeccionCitaProps {
   catalogos: Catalogos
 }
 
-/** Primera cita del paquete: quién atiende, qué día y a qué hora. */
 export function SeccionCita({ form, catalogos }: SeccionCitaProps) {
   return (
     <SeleccionHorario

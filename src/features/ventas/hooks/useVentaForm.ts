@@ -11,10 +11,6 @@ import { registrarVenta } from '../ventas.api'
 
 type Errores = Partial<Record<CampoVenta, string>>
 
-/**
- * Lógica del formulario de pago: valores, paciente, abono, validación, envío y resultado.
- * Con `inicio` arranca ya con el paciente y el abono elegidos (viene de la lista de pagos pendientes).
- */
 export function useVentaForm(catalogos: Catalogos, inicio: InicioVenta | null = null) {
   const [valores, setValores] = useState<VentaFormValues>(() => {
     const iniciales = valoresInicialesVenta(catalogos)
@@ -67,13 +63,11 @@ export function useVentaForm(catalogos: Catalogos, inicio: InicioVenta | null = 
     limpiarError('idPaciente')
   }
 
-  /** Pasa a registrar un abono pendiente de un paciente que ya estaba elegido. */
   const activarAbono = (pendiente: PagoPendiente) => {
     setAbono(pendiente)
     setValores((actuales) => valoresDeAbono(actuales, pendiente))
   }
 
-  /** Vuelve a registrar una venta nueva. */
   const cancelarAbono = () => {
     if (!abono) return
     setAbono(null)

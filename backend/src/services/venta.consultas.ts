@@ -27,7 +27,6 @@ export function obtenerPorId(idVenta: number) {
   )
 }
 
-/** Archivo del comprobante en disco y el nombre con el que se muestra al usuario. */
 export async function obtenerComprobante(idVenta: number) {
   const venta = await db.exigir<{ nombreOriginal: string | null; nombreAlojamiento: string | null }>(
     `SELECT comprobante_nombre_original AS nombre_original, comprobante_nombre_alojamiento AS nombre_alojamiento
@@ -39,10 +38,6 @@ export async function obtenerComprobante(idVenta: number) {
   return { ruta: path.join(COMPROBANTES_DIR, venta.nombreAlojamiento), nombreOriginal: venta.nombreOriginal }
 }
 
-/**
- * Pacientes que deben un abono (opcionalmente, solo uno). Incluye el número de abono que toca, el origen del
- * precio, el convenio y el saldo (null si la venta no tiene tarifa fija) para registrarlo sin más datos.
- */
 export function pagosPendientes(idPaciente?: number) {
   const filtro = idPaciente === undefined ? '' : 'WHERE p.idPaciente = ?'
   return db.select(
@@ -57,7 +52,6 @@ export function pagosPendientes(idPaciente?: number) {
   )
 }
 
-/** Todos los pagos (cada venta y cada abono), los más recientes primero, de a 8; se busca por paciente o DNI. */
 export async function listarResumen({ buscar, pagina }: BusquedaPaginadaDto) {
   const filtro = filtroBusqueda(buscar, ['paciente', 'dni'])
   const [{ total }] = await db.select<{ total: number }>(`SELECT COUNT(*) AS total FROM vwVentaResumen WHERE ${filtro.sql}`, filtro.params)
@@ -69,7 +63,6 @@ export async function listarResumen({ buscar, pagina }: BusquedaPaginadaDto) {
   return { ventas, ...resumen }
 }
 
-/** Los pagos de un paquete (la venta y sus abonos), en orden. Sirve cualquiera de sus pagos como punto de partida. */
 export async function pagosDelPaquete(idVenta: number) {
   const raiz = await db.exigir<{ idRaiz: number }>(
     'SELECT COALESCE(idVentaOrigen, idVenta) AS id_raiz FROM tbVenta WHERE idVenta = ?',
@@ -80,7 +73,6 @@ export async function pagosDelPaquete(idVenta: number) {
   return db.select('SELECT * FROM vwVentaResumen WHERE idVenta = ? OR idVentaOrigen = ? ORDER BY idVenta', [idRaiz, idRaiz])
 }
 
-/** Todos los pagos que coinciden con la búsqueda, sin paginar, los más recientes primero (para exportarlos a Excel). */
 export async function listarTodos({ buscar }: BusquedaDto) {
   const filtro = filtroBusqueda(buscar, ['paciente', 'dni'])
   const ventas = await db.select(`SELECT * FROM vwVentaResumen WHERE ${filtro.sql} ORDER BY fecha_venta DESC, idVenta DESC`, filtro.params)

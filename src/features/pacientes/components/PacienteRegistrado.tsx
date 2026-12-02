@@ -8,7 +8,6 @@ interface PacienteRegistradoProps {
   alRegistrarOtro: () => void
 }
 
-/** Confirmación tras registrar: muestra el código generado y los siguientes pasos. */
 export function PacienteRegistrado({ paciente, alRegistrarOtro }: PacienteRegistradoProps) {
   return (
     <div className="animate-fade-up py-4 text-center sm:py-6" role="status">

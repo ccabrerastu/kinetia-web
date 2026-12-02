@@ -14,7 +14,6 @@ interface AgendaSemanaProps {
   alElegirCita: (cita: CitaDeAgenda) => void
 }
 
-/** Calendario de la semana completa (lunes a sábado). Se usa en pantallas grandes. */
 export function AgendaSemana({ dias, horas, horarios, citas, hoy, alElegirCita }: AgendaSemanaProps) {
   return (
     <div className="hidden overflow-hidden rounded-2xl border border-border bg-background lg:block">

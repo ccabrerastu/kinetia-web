@@ -9,12 +9,10 @@ import type { ResumenVenta } from '../types'
 import { obtenerPagosDelPaquete } from '../ventas.api'
 
 interface PagosDelPaqueteDialogoProps {
-  /** El pago que se tocó en la tabla; null mientras no hay ninguno. */
   venta: ResumenVenta | null
   alCerrar: () => void
 }
 
-/** Todos los pagos de un paquete (el inicial y sus abonos), con lo cobrado y lo que falta. */
 export function PagosDelPaqueteDialogo({ venta, alCerrar }: PagosDelPaqueteDialogoProps) {
   const pagos = useConsulta(venta?.idVenta ?? null, obtenerPagosDelPaquete)
   if (!venta) return null

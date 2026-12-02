@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import { hoyISO } from '@/lib/texto'
 
-/** Lo que falta cuando el paciente tiene sesiones pero no se eligió ninguna. */
 export const FALTA_FUENTE = 'Elige el paquete o la sesión gratis a usar'
 
 export const horarioSchema = z.object({
@@ -20,7 +19,6 @@ export const citaSchema = horarioSchema.extend({
 
 export type CitaEntrada = z.input<typeof citaSchema>
 
-/** Cantidad elegida para un horario fijo: un entero de 2 hasta las sesiones que le quedan al paquete. */
 export function validarCantidadHorarioFijo(texto: string, maximo: number): string | undefined {
   const cantidad = Number(texto)
   if (!texto.trim() || !Number.isInteger(cantidad)) return 'Indica cuántas sesiones agendar'

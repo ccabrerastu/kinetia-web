@@ -4,7 +4,6 @@ import { cn } from '@/lib/utils'
 
 interface AlertaProps {
   children: ReactNode
-  /** `error` (rojo, se anuncia al instante), `info` (azul, informativo) o `exito` (verde, algo salió bien). */
   tono?: 'error' | 'info' | 'exito'
 }
 
@@ -18,7 +17,6 @@ const TONOS = {
   exito: { clases: 'border-emerald-200 bg-emerald-50 text-emerald-800', icono: CircleCheck, role: 'status' },
 } as const
 
-/** Aviso destacado: de error o informativo. Se puede enfocar para llevar la vista hasta él. */
 export function Alerta({ children, tono = 'error' }: AlertaProps) {
   const { clases, icono: Icono, role } = TONOS[tono]
 

@@ -18,10 +18,6 @@ async function cargarInicio({ idPaciente, idVenta }: Solicitud): Promise<InicioV
   return { paciente, abono }
 }
 
-/**
- * Lee de la dirección (`?paciente=3&abono=7`) a qué paciente y abono hay que dejar elegidos,
- * y trae sus datos. Sin esos parámetros no pide nada (estado "inactivo"): es un pago normal.
- */
 export function useInicioVenta() {
   const [parametros] = useSearchParams()
   const idPaciente = enteroPositivo(parametros.get('paciente'))

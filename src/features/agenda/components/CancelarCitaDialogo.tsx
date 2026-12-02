@@ -16,7 +16,6 @@ interface CancelarCitaDialogoProps {
   motivos: MotivoCancelacion[]
   open: boolean
   onOpenChange: (abierto: boolean) => void
-  /** Se llama cuando la cita ya quedó cancelada. */
   alCancelar: () => void
 }
 
@@ -40,7 +39,6 @@ interface FormularioProps {
   alCancelar: () => void
 }
 
-/** Se monta solo mientras la ventana está abierta, así cada vez que se abre empieza vacío. */
 function Formulario({ cita, motivos, alCerrar, alCancelar }: FormularioProps) {
   const [motivo, setMotivo] = useState('')
   const [observacion, setObservacion] = useState('')

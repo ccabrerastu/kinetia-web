@@ -11,13 +11,11 @@ interface PaqueteParaHorarioFijo {
   tieneHorarioFijo: number
 }
 
-/** Lo que quedó agendado con un horario fijo. */
 interface Resultado {
   idHorarioFijo: number
   creadas: { idCita: number; fecha: string; numeroSesion: number }[]
 }
 
-/** Solo un paquete pagado por completo (o por canje, que cuesta S/ 0) puede tener horario fijo. */
 async function exigirPaqueteListo(tx: Db, idVenta: number, sesiones: number | undefined): Promise<PaqueteParaHorarioFijo> {
   const paquete = await tx.exigir<PaqueteParaHorarioFijo>(
     `SELECT s.idPaciente, s.sesiones_restantes,
@@ -40,12 +38,6 @@ async function exigirPaqueteListo(tx: Db, idVenta: number, sesiones: number | un
   return paquete
 }
 
-/**
- * Agenda de una vez las sesiones de un paquete pagado: una por semana, el mismo día y a la misma hora.
- * Cada semana pasa por las mismas reglas que una cita suelta. Todo o nada: si en alguna semana el horario
- * no está libre (lleno, fuera de atención...), no se agenda nada y se avisa en cuáles fechas para elegir otro día u hora.
- * No se revisan feriados: si cae uno, esa cita se reprograma como cualquier otra.
- */
 export async function crear(datos: HorarioFijoDto, idUsuario: number): Promise<Resultado> {
   const dia = diaDeSemana(datos.fecha)
   if (dia === 7) throw AppError.campoInvalido('fecha', 'No se atiende los domingos')
@@ -63,12 +55,10 @@ export async function crear(datos: HorarioFijoDto, idUsuario: number): Promise<R
         const idCita = await agendarEnTransaccion(tx, { idVenta: datos.idVenta, idFisioterapeuta: datos.idFisioterapeuta, fecha, hora }, idUsuario)
         creadas.push({ idCita, fecha })
       } catch (error) {
-        // Se revisan todas las semanas para avisar todas las fechas ocupadas de una vez
         if (!(error instanceof AppError) || error.status >= 500) throw error
         conflictos.push(`${formatearFecha(fecha)} (${error.message})`)
       }
     }
-    // Al lanzar el error se deshace lo ya agendado en esta transacción
     if (conflictos.length > 0) {
       throw AppError.conflict(`Ese horario no está libre todas las semanas: ${conflictos.join('; ')}. Elige otro día u hora.`)
     }
@@ -86,7 +76,6 @@ export async function crear(datos: HorarioFijoDto, idUsuario: number): Promise<R
       },
     ])
     await tx.query('UPDATE tbCita SET idHorarioFijo = ? WHERE idCita IN (?)', [insertId, creadas.map((c) => c.idCita)])
-    // La numeración la fija la base (renumera por fecha): se devuelve ya definitiva
     const agendadas = await tx.select<Resultado['creadas'][number]>(
       'SELECT idCita, fecha, numero_sesion FROM tbCita WHERE idHorarioFijo = ? ORDER BY fecha',
       [insertId],

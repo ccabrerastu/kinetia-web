@@ -10,7 +10,6 @@ import { fechaLarga } from '@/lib/fechas'
 import { hoyISO } from '@/lib/texto'
 import { cn } from '@/lib/utils'
 
-/** Pantalla de inicio: las citas de hoy por hora y los accesos a cada pantalla. */
 export default function InicioPage() {
   const { sesion } = useAuth()
   if (sesion.estado !== 'autenticado') return null

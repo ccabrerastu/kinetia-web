@@ -31,7 +31,6 @@ const COLUMNAS: Columna<SesionHistorial>[] = [
   },
 ]
 
-/** Todas las sesiones del paciente por fecha: quién atendió, cómo quedó y lo que se anotó. */
 export function TablaSesiones({ sesiones }: { sesiones: SesionHistorial[] }) {
   return (
     <TablaResponsive columnas={COLUMNAS} filas={sesiones} clave={(sesion) => sesion.idCita} descripcion="Sesiones del paciente" vacio="Todavía no tiene sesiones." />

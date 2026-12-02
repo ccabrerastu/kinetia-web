@@ -8,7 +8,6 @@ import { EstadoVacio } from '@/components/ui/empty-state'
 import { PagoPendienteItem } from '../components/PagoPendienteItem'
 import { usePagosPendientes } from '../hooks/usePagosPendientes'
 
-/** Lista de pacientes que deben un abono, con acceso al formulario de nuevo pago. */
 export default function PagosPage() {
   const pendientes = usePagosPendientes()
 

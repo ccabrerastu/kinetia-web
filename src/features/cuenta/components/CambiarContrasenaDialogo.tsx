@@ -27,11 +27,9 @@ export function CambiarContrasenaDialogo({ open, onOpenChange }: CambiarContrase
   )
 }
 
-/** Se monta solo mientras la ventana está abierta, así cada vez que se abre empieza vacío. */
 function Formulario({ alCerrar }: { alCerrar: () => void }) {
   const { valores, errores, errorServidor, enviando, actualizada, cambiar, enviar } = useCambiarContrasena()
 
-  // Tras confirmar el cambio, la ventana se cierra sola
   useEffect(() => {
     if (!actualizada) return
     const temporizador = setTimeout(alCerrar, ESPERA_ANTES_DE_CERRAR_MS)

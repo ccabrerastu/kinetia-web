@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import { nombrePersona } from '@/lib/validaciones'
 
-/** Valores del formulario: todo llega como texto desde los campos. */
 export interface UsuarioFormValues {
   nombres: string
   apellidos: string
@@ -11,7 +10,6 @@ export interface UsuarioFormValues {
   confirmacion: string
 }
 
-/** Reglas iguales a las del servidor (backend/src/schemas/usuario.schema.ts), más repetir la contraseña. */
 export const usuarioSchema = z
   .object({
     nombres: nombrePersona('los nombres'),

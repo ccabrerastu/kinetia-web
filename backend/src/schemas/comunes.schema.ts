@@ -30,19 +30,15 @@ export const textoOpcionalSchema = (campo: string, max: number) =>
     .optional()
     .transform((valor) => valor || undefined)
 
-/** Solo letras (con tildes y ñ), espacios, punto, apóstrofe y guion. */
 export const nombrePersonaSchema = (campo: string) =>
   textoSchema(campo, 100)
     .min(2, `${campo} debe tener al menos 2 letras`)
     .regex(/^[\p{L}][\p{L}\s.'-]*$/u, `${campo} solo puede tener letras`)
 
-/** Búsqueda por texto. */
 export const busquedaSchema = z.object({
-  /** Nombre, apellido o DNI (vacío = todos). */
   buscar: z.string().trim().max(100).default(''),
 })
 
-/** Búsqueda por texto y número de página, para las listas paginadas. */
 export const busquedaPaginadaSchema = busquedaSchema.extend({
   pagina: z.coerce.number().int().min(1, 'La página empieza en 1').default(1),
 })

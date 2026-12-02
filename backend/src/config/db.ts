@@ -8,13 +8,9 @@ export interface ResultadoEscritura {
   affectedRows: number
 }
 
-/** Ejecutor de consultas: el mismo contrato para el pool y para una transacción. */
 export interface Db {
-  /** Resultado crudo de MySQL (filas con sus nombres de columna, o el resultado de un INSERT/UPDATE). */
   query<T = unknown>(sql: string, params?: unknown[]): Promise<T>
-  /** Filas con las columnas en camelCase. */
   select<T = unknown>(sql: string, params?: unknown[]): Promise<T[]>
-  /** Primera fila en camelCase; si no existe responde 404 con el mensaje dado. */
   exigir<T = unknown>(sql: string, params: unknown[], noEncontrado: string): Promise<T>
 }
 
@@ -28,7 +24,7 @@ const pool = mysql.createPool({
   password: env.DB_PASSWORD,
   database: env.DB_NAME,
   charset: 'utf8mb4',
-  dateStrings: true, // DATE/TIME/DATETIME llegan como texto, sin conversiones de zona horaria
+  dateStrings: true,
   typeCast: (campo, siguiente) => {
     if (!TIPOS_DECIMALES.has(campo.type)) return siguiente()
     const valor = campo.string() as string | null
@@ -56,10 +52,6 @@ function crearDb(origen: mysql.Pool | mysql.PoolConnection): Db {
 
 export const db = crearDb(pool)
 
-/**
- * Ejecuta `trabajo` en una transacción: confirma si termina bien y revierte si lanza un error.
- * Usa READ COMMITTED para ver siempre lo último confirmado (necesario al contar cupos).
- */
 export async function withTransaction<T>(trabajo: (tx: Db) => Promise<T>): Promise<T> {
   const conexion = await new Promise<mysql.PoolConnection>((resolve, reject) => {
     pool.getConnection((error, nueva) => (error ? reject(error) : resolve(nueva)))

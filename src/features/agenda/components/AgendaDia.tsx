@@ -11,7 +11,6 @@ interface AgendaDiaProps {
   alElegirCita: (cita: CitaDeAgenda) => void
 }
 
-/** Las horas de un solo día con sus citas. Se usa en el celular y la tableta. */
 export function AgendaDia({ dia, horas, horarios, citas, alElegirCita }: AgendaDiaProps) {
   return (
     <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-background lg:hidden">

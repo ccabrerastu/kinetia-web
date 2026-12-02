@@ -17,7 +17,6 @@ interface SegmentedFieldProps {
   disabled?: boolean
 }
 
-/** Elección de una opción entre pocas, como botones grandes (ideal para tocar con el dedo). */
 export function SegmentedField({ legend, name, opciones, value, onChange, error, disabled }: SegmentedFieldProps) {
   const id = useId()
   const errorId = `${id}-error`

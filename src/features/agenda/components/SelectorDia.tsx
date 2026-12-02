@@ -4,15 +4,12 @@ import type { DiaDeAgenda } from '../agrupar'
 
 interface SelectorDiaProps {
   dias: DiaDeAgenda[]
-  /** Posición (0 = lunes) del día elegido. */
   indiceElegido: number
   hoy: string
-  /** Cantidad de citas de cada día, para marcar los días con actividad. */
   citasPorDia: number[]
   onElegir: (indice: number) => void
 }
 
-/** Los seis días de la semana como botones, para ver uno a la vez en el celular. */
 export function SelectorDia({ dias, indiceElegido, hoy, citasPorDia, onElegir }: SelectorDiaProps) {
   return (
     <div className="grid grid-cols-6 gap-1.5" role="group" aria-label="Día de la semana">

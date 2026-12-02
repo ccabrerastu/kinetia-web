@@ -6,7 +6,6 @@ import { loginSchema, type LoginValues } from '../schemas/login.schema'
 
 type Errores = Partial<Record<keyof LoginValues, string>>
 
-/** Lógica del formulario de ingreso: valores, validación, envío y errores. */
 export function useLoginForm() {
   const { iniciarSesion } = useAuth()
   const [valores, setValores] = useState<LoginValues>({ usuario: '', password: '' })

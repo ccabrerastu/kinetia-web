@@ -18,7 +18,6 @@ import {
   type Paquete,
 } from './venta.validaciones'
 
-/** Registra un pago: una venta nueva (con su primera cita) o un abono de una venta anterior. */
 export async function registrar(datos: CrearVentaDto, comprobante: Express.Multer.File | undefined, idUsuario: number) {
   const idVenta = await withTransaction(async (tx) => {
     await tx.exigir('SELECT 1 FROM tbPaciente WHERE idPaciente = ?', [datos.idPaciente], 'El paciente no existe')

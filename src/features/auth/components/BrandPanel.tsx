@@ -8,10 +8,6 @@ const BENEFICIOS = [
   { icono: Activity, texto: 'Seguimiento de cada tratamiento' },
 ] as const
 
-/**
- * Panel de marca. En celular es una cabecera compacta; en pantallas grandes ocupa
- * la mitad izquierda con las formas angulares que recuerdan al logo.
- */
 export function BrandPanel() {
   return (
     <aside className="relative isolate flex flex-col justify-between overflow-hidden bg-primary px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-24 text-primary-foreground rounded-b-[2rem] lg:rounded-none lg:px-14 lg:py-14">
@@ -45,7 +41,6 @@ export function BrandPanel() {
   )
 }
 
-/** Formas inclinadas y brillo de fondo, solo decorativos. */
 function Decoracion() {
   return (
     <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>

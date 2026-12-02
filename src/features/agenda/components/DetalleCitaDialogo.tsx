@@ -6,15 +6,12 @@ import { formatearHora } from '@/lib/texto'
 import { TarjetaCita } from './TarjetaCita'
 
 interface DetalleCitaDialogoProps {
-  /** La cita elegida en el calendario; null mientras no hay ninguna. */
   cita: CitaDeAgenda | null
   catalogos: Catalogos
   alCerrar: () => void
-  /** Se llama tras cambiar la cita (reprogramar, cancelar o marcar asistencia). */
   alCambiar: (aviso?: string) => void
 }
 
-/** Los datos de una cita del calendario y sus acciones, en una ventana (en el celular ocupa casi todo el ancho). */
 export function DetalleCitaDialogo({ cita, catalogos, alCerrar, alCambiar }: DetalleCitaDialogoProps) {
   if (!cita) return null
 

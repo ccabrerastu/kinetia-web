@@ -2,10 +2,6 @@ import { useState } from 'react'
 import { ApiError } from '@/lib/api'
 import { listarTodasLasVentas } from '../ventas.api'
 
-/**
- * Exporta a Excel todos los pagos que coinciden con la búsqueda (no solo la página que se ve).
- * La librería del Excel pesa bastante, así que solo se descarga cuando alguien exporta.
- */
 export function useExportarVentas() {
   const [exportando, setExportando] = useState(false)
   const [error, setError] = useState<string | null>(null)

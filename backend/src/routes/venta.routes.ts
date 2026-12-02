@@ -4,7 +4,6 @@ import { subirComprobante } from '../config/upload'
 
 const router = Router()
 
-// Las rutas fijas van antes que /:idVenta
 router.get('/', venta.listar)
 router.get('/exportar', venta.exportar)
 router.get('/pendientes', venta.pendientes)

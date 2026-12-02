@@ -46,14 +46,12 @@ export async function obtenerPerfil(idUsuario: number): Promise<PerfilUsuario> {
   return aPerfil(registro)
 }
 
-/** Cambia la contraseña de quien tiene la sesión abierta, pidiendo antes la actual. */
 export async function cambiarContrasena(idUsuario: number, { contrasenaActual, contrasenaNueva }: CambiarContrasenaDto) {
   const usuario = await db.exigir<{ passwordHash: string }>(
     'SELECT password_hash FROM tbUsuario WHERE idUsuario = ? AND activo = 1',
     [idUsuario],
     'El usuario ya no existe o fue desactivado',
   )
-  // Error 400 y no 401: un 401 con sesión abierta significa "sesión vencida" y cerraría la sesión
   if (!(await bcrypt.compare(contrasenaActual, usuario.passwordHash))) {
     throw AppError.campoInvalido('contrasenaActual', 'La contraseña actual es incorrecta')
   }

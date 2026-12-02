@@ -1,4 +1,3 @@
-/** Usuario recién creado, tal como lo entrega POST /api/usuarios. */
 export interface UsuarioCreado {
   idUsuario: number
   nombres: string
@@ -8,7 +7,6 @@ export interface UsuarioCreado {
   activo: number
 }
 
-/** Datos que recibe POST /api/usuarios. */
 export interface SolicitudUsuario {
   nombres: string
   apellidos: string

@@ -6,7 +6,6 @@ interface EstadoVacioProps {
   texto?: string
 }
 
-/** Mensaje para cuando una lista no tiene nada que mostrar. */
 export function EstadoVacio({ icono: Icono, titulo, texto }: EstadoVacioProps) {
   return (
     <div className="grid justify-items-center gap-1 py-10 text-center">

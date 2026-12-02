@@ -30,7 +30,6 @@ export function autenticar(req: Request, _res: Response, next: NextFunction) {
   }
 }
 
-/** Permite el paso solo a los roles indicados. Debe ir después de `autenticar`. */
 export const autorizar =
   (...roles: string[]) =>
   (req: Request, _res: Response, next: NextFunction) => {
@@ -40,7 +39,6 @@ export const autorizar =
     next()
   }
 
-/** Usuario de la petición; solo se usa en rutas ya protegidas por `autenticar`. */
 export function usuarioActual(req: Request): UsuarioAutenticado {
   if (!req.usuario) throw AppError.unauthorized('Inicia sesión para continuar')
   return req.usuario

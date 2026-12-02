@@ -8,16 +8,13 @@ interface PaginaProps {
   titulo: string
   descripcion?: string
   acciones?: ReactNode
-  /** Enlace para regresar a la pantalla desde la que se llegó (ej. de "Nuevo pago" a la lista de pagos). */
   volverA?: { ruta: string; etiqueta: string }
-  /** `amplio` para pantallas con tablas o calendarios; `normal` para formularios y listas. */
   ancho?: 'normal' | 'amplio'
   children: ReactNode
 }
 
 const ANCHO_MAXIMO = { normal: 'max-w-3xl', amplio: 'max-w-6xl' } as const
 
-/** Cuerpo estándar de las pantallas internas: ancho máximo, márgenes y encabezado. */
 export function Pagina({ titulo, descripcion, acciones, volverA, ancho = 'normal', children }: PaginaProps) {
   return (
     <div className={cn('mx-auto w-full px-4 py-6 sm:px-6 lg:py-10', ANCHO_MAXIMO[ancho])}>

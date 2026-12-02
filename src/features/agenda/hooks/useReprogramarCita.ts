@@ -8,10 +8,8 @@ import { erroresDeZod, erroresDelServidor, mostrarErrores } from '@/lib/formular
 type Campo = keyof ValoresHorario | 'motivo'
 type Errores = Partial<Record<Campo, string>>
 
-/** Cómo se llaman en el servidor los campos que pueden venir con error. */
 const CAMPOS_SERVIDOR: Record<string, Campo> = { idFisioterapeuta: 'idFisioterapeuta', fecha: 'fecha', hora: 'hora', idMotivoCancelacion: 'motivo' }
 
-/** Lógica de la ventana de reprogramar: el motivo y el nuevo horario (empieza con el mismo fisioterapeuta), validación y envío. */
 export function useReprogramarCita(cita: CitaDeAgenda, alReprogramar: () => void) {
   const [valores, setValores] = useState<ValoresHorario>({
     idFisioterapeuta: String(cita.idFisioterapeuta),

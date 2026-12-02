@@ -2,7 +2,6 @@ import { z } from 'zod'
 import { hoyISO } from '@/lib/texto'
 import { nombrePersona } from '@/lib/validaciones'
 
-/** Valores del formulario: todo llega como texto desde los campos. */
 export interface PacienteFormValues {
   nombres: string
   apellidos: string
@@ -13,7 +12,6 @@ export interface PacienteFormValues {
   idCanalCaptacion: string
 }
 
-/** Reglas iguales a las del servidor (backend/src/schemas/paciente.schema.ts). */
 export const pacienteSchema = z.object({
   nombres: nombrePersona('los nombres'),
   apellidos: nombrePersona('los apellidos'),

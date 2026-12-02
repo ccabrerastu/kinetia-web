@@ -26,7 +26,6 @@ export default function RegistrarPagoPage() {
   )
 }
 
-/** Se separa para crear el formulario recién cuando los catálogos y el paciente de inicio ya cargaron. */
 function Contenido({ catalogos, inicio }: { catalogos: Catalogos; inicio: InicioVenta | null }) {
   const form = useVentaForm(catalogos, inicio)
 

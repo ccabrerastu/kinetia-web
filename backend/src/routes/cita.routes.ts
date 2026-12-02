@@ -3,7 +3,6 @@ import * as cita from '../controllers/cita.controller'
 
 const router = Router()
 
-// Las rutas fijas van antes que /:idCita
 router.get('/hoy', cita.hoy)
 router.get('/agenda', cita.agenda)
 router.get('/cupos', cita.cupos)

@@ -16,15 +16,12 @@ const VALORES_INICIALES: UsuarioFormValues = {
   confirmacion: '',
 }
 
-/** Los campos del servidor se llaman igual que los del formulario. */
 const CAMPOS_SERVIDOR = Object.fromEntries(Object.keys(VALORES_INICIALES).map((campo) => [campo, campo])) as Record<string, Campo>
 
-/** El nombre de usuario siempre va en minúsculas y sin espacios, como lo exige el servidor. */
 const LIMPIAR: Partial<Record<Campo, (valor: string) => string>> = {
   usuario: (valor) => valor.toLowerCase().replace(/\s/g, ''),
 }
 
-/** Lógica del formulario de registro de usuario: valores, validación, envío y resultado. */
 export function useUsuarioForm() {
   const [valores, setValores] = useState<UsuarioFormValues>(VALORES_INICIALES)
   const [errores, setErrores] = useState<Errores>({})

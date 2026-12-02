@@ -9,7 +9,6 @@ interface SeccionMotivoProps {
   catalogos: Catalogos
 }
 
-/** Motivo de consulta del paciente (una o varias patologías). */
 export function SeccionMotivo({ form, catalogos }: SeccionMotivoProps) {
   const { valores, errores, contexto, enviando, alternarPatologia, cambiar } = form
 

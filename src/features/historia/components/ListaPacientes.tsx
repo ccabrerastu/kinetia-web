@@ -13,15 +13,12 @@ import type { ListaHistoria, PacienteConEvaluacion } from '../types'
 interface ListaPacientesProps {
   lista: ListaHistoria
   onCambiarPagina: (pagina: number) => void
-  /** Hay una búsqueda en curso: si no hay resultados, el mensaje lo dice. */
   buscando: boolean
 }
 
-/** Los pacientes de la página: nombre, DNI y las acciones (ver la historia, exportarla a PDF). */
 export function ListaPacientes({ lista, onCambiarPagina, buscando }: ListaPacientesProps) {
   const { exportando, error, exportar } = useExportarPdf()
   const [pacienteEnEvaluacion, setPacienteEnEvaluacion] = useState<PacienteConEvaluacion | null>(null)
-  // Lo que se acaba de guardar desde aquí: el badge cambia sin volver a pedir la lista
   const [completas, setCompletas] = useState<Record<number, boolean>>({})
   const evaluacionCompleta = (paciente: PacienteConEvaluacion) => completas[paciente.idPaciente] ?? Boolean(paciente.evaluacionCompleta)
 

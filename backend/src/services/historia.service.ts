@@ -4,7 +4,6 @@ import { CAMPOS_EVALUACION, type EvaluacionDto } from '../schemas/historia.schem
 import { filtroBusqueda } from '../utils/busqueda'
 import { paginar } from '../utils/paginacion'
 
-/** Pacientes ordenados por apellido, de a 8, con el total para armar la paginación y si su evaluación está completa. */
 export async function listar({ buscar, pagina }: BusquedaPaginadaDto) {
   const filtro = filtroBusqueda(buscar, ["CONCAT(nombres, ' ', apellidos)", 'dni'])
   const [{ total }] = await db.select<{ total: number }>(`SELECT COUNT(*) AS total FROM tbPaciente WHERE ${filtro.sql}`, filtro.params)
@@ -19,10 +18,6 @@ export async function listar({ buscar, pagina }: BusquedaPaginadaDto) {
   return { pacientes, ...resumen }
 }
 
-/**
- * La historia clínica de un paciente: sus datos personales, su evaluación, cada pago (con la fecha en que pagó) y cada sesión
- * (fecha, quién atendió, observaciones, y si se canceló o reprogramó), más su sesión gratis si ganó una.
- */
 export async function obtener(idPaciente: number) {
   const paciente = await db.exigir(
     `SELECT p.idPaciente, p.codigo, p.nombres, p.apellidos, p.dni, p.fecha_nacimiento, p.telefono, p.genero,
@@ -48,7 +43,6 @@ export async function obtener(idPaciente: number) {
   return { paciente, evaluacion, pagos, sesiones, sesionGratis: sesionesGratis[0] ?? null }
 }
 
-/** La evaluación clínica del paciente con quién la creó y la editó; null si todavía no tiene. */
 async function obtenerEvaluacion(idPaciente: number) {
   const [evaluacion] = await db.select(
     `SELECT e.*, ur.usuario AS registrado_por, ua.usuario AS actualizado_por
@@ -61,19 +55,13 @@ async function obtenerEvaluacion(idPaciente: number) {
   return evaluacion ?? null
 }
 
-/** Solo la evaluación de un paciente (para abrirla a editar sin cargar toda su historia); null si todavía no tiene. */
 export async function evaluacionDe(idPaciente: number) {
   await db.exigir('SELECT 1 FROM tbPaciente WHERE idPaciente = ?', [idPaciente], 'Paciente no encontrado')
   return obtenerEvaluacion(idPaciente)
 }
 
-/** "factoresPersonales" -> "factores_personales": así se llaman las columnas. */
 const aColumna = (campo: string) => campo.replace(/[A-Z]/g, (letra) => `_${letra.toLowerCase()}`)
 
-/**
- * Guarda la evaluación completa del paciente (la crea la primera vez y después la reemplaza).
- * Lo que no se llena queda sin llenar; se anota quién la editó.
- */
 export async function guardarEvaluacion(idPaciente: number, datos: EvaluacionDto, idUsuario: number) {
   await db.exigir('SELECT 1 FROM tbPaciente WHERE idPaciente = ?', [idPaciente], 'Paciente no encontrado')
 

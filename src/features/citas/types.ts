@@ -14,7 +14,6 @@ export interface SesionPaquete {
   sesionesPermitidas: number
   pagoPendiente: number
   ultimaCita: string | null
-  /** Lo que aún debe del paquete (0 = pagado por completo; el canje cuenta como pagado). */
   saldoPendiente: number
   tieneHorarioFijo: number
 }
@@ -40,7 +39,6 @@ export interface CitaDeAgenda extends CitaAgendada {
   estado: 'programada' | 'asistio' | 'no_asistio'
   telefono: string
   idFisioterapeuta: number
-  /** Observaciones de la sesión, escritas al marcar que asistió. */
   observacionSesion: string | null
   puedeCancelar: number
 }
@@ -74,11 +72,9 @@ export interface ValoresHorario {
 
 export interface SolicitudHorarioFijo extends Pick<SolicitudCita, 'idFisioterapeuta' | 'fecha' | 'hora'> {
   idVenta: number
-  /** Si falta, se agendan todas las sesiones que le quedan al paquete. */
   sesiones?: number
 }
 
-/** Respuesta de POST /api/citas/horario-fijo: las sesiones que quedaron agendadas. */
 export interface HorarioFijoCreado {
   idHorarioFijo: number
   creadas: { idCita: number; fecha: string; numeroSesion: number }[]

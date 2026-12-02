@@ -4,13 +4,10 @@ import type { ReactNode } from 'react'
 interface SheetProps {
   open: boolean
   onOpenChange: (abierto: boolean) => void
-  /** Título para lectores de pantalla (no se ve). */
   titulo: string
-  /** Debe incluir su propio botón para cerrar; también se cierra con Esc o tocando fuera. */
   children: ReactNode
 }
 
-/** Cajón lateral que se desliza desde la izquierda. Solo se usa en pantallas pequeñas. */
 export function Sheet({ open, onOpenChange, titulo, children }: SheetProps) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -19,7 +16,6 @@ export function Sheet({ open, onOpenChange, titulo, children }: SheetProps) {
         <Dialog.Content
           aria-describedby={undefined}
           onOpenAutoFocus={(evento) => {
-            // No saltar al primer botón: el foco queda en el cajón y Tab recorre las opciones.
             evento.preventDefault()
             if (evento.currentTarget instanceof HTMLElement) evento.currentTarget.focus()
           }}

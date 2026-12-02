@@ -13,7 +13,6 @@ interface SelectFieldProps {
   label: string
   name?: string
   opciones: OpcionSelect[]
-  /** Texto mostrado mientras no hay nada elegido. */
   placeholder?: string
   value: string
   onChange: (valor: string) => void
@@ -21,10 +20,6 @@ interface SelectFieldProps {
   disabled?: boolean
 }
 
-/**
- * Lista desplegable propia: se abre justo bajo el campo, nunca se sale de la pantalla
- * (se acomoda arriba o abajo según el espacio) y hace scroll si hay muchas opciones.
- */
 export function SelectField({
   label,
   name,
@@ -42,7 +37,6 @@ export function SelectField({
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
 
-      {/* value siempre es texto ("" = sin elegir, muestra el placeholder): así el combo nunca pasa de no controlado a controlado. */}
       <Select.Root name={name} value={value} onValueChange={onChange} disabled={disabled}>
         <Select.Trigger
           id={id}

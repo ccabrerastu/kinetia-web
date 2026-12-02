@@ -12,14 +12,12 @@ interface CheckboxGroupFieldProps {
   legend: string
   name: string
   opciones: OpcionCheckbox[]
-  /** Valores marcados. */
   valores: string[]
   onAlternar: (valor: string) => void
   error?: string
   disabled?: boolean
 }
 
-/** Elección de varias opciones como botones grandes que se marcan y desmarcan con un toque. */
 export function CheckboxGroupField({ legend, name, opciones, valores, onAlternar, error, disabled }: CheckboxGroupFieldProps) {
   const id = useId()
   const errorId = `${id}-error`

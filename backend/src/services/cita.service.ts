@@ -26,7 +26,6 @@ interface SesionesVenta {
   sesionesPermitidas: number
 }
 
-/** De dónde sale la sesión de una cita: de un paquete o de una sesión gratis. */
 interface FuenteSesion {
   idPaciente: number
   idVenta: number | null
@@ -43,17 +42,12 @@ interface CitaParaCambio {
   yaEsHora: number
 }
 
-/** Lo que le falta pagar a un paquete (tbVenta con alias `v`, la venta que lo abre): suma la venta y sus abonos. */
 export const SQL_SALDO_PAQUETE = `GREATEST(v.precio_aplicado - (SELECT COALESCE(SUM(x.monto_pagado), 0) FROM tbVenta x
                                                           WHERE x.idVenta = v.idVenta OR x.idVentaOrigen = v.idVenta), 0)`
 
-// ---------------------------------------------------------------- agendar
-
-/** Agenda una cita dentro de una transacción (la reutiliza el registro de ventas). Devuelve el idCita. */
 export async function agendarEnTransaccion(tx: Db, datos: AgendarCitaDto, idUsuario: number): Promise<number> {
   const fuente = await resolverFuente(tx, datos)
   await validarHorarioDisponible(tx, fuente.idPaciente, datos)
-  // Una reprogramación puede caer entre otras sesiones del paquete: no exige ir al final, se renumera por fecha.
   if (datos.idCitaOrigen) await exigirCitaReprogramable(tx, datos.idCitaOrigen, fuente)
   else await exigirDespuesDeLaUltimaSesion(tx, fuente, datos.fecha, normalizarHora(datos.hora))
 
@@ -99,9 +93,7 @@ async function resolverPaquete(tx: Db, idVenta: number): Promise<FuenteSesion> {
   }
 }
 
-/** La cita de canje debe ser de un premio sin canjear y caer a más tardar en su fecha de vencimiento. */
 async function resolverSesionGratis(tx: Db, idSesionGratis: number, fechaCita: string): Promise<FuenteSesion> {
-  // Se bloquea el premio para que no se canjee dos veces a la vez
   const premio = await tx.exigir<{ idPaciente: number; venceEn: string; canjeada: number }>(
     `SELECT idPaciente, vence_en,
             EXISTS (SELECT 1 FROM tbCita c WHERE c.idSesionGratis = tbSesionGratis.idSesionGratis
@@ -117,10 +109,6 @@ async function resolverSesionGratis(tx: Db, idSesionGratis: number, fechaCita: s
   return { idPaciente: premio.idPaciente, idVenta: null, idSesionGratis, numeroSesion: 1 }
 }
 
-/**
- * Valida fisioterapeuta, fecha futura, horario de atención, cupo y que el paciente esté libre.
- * Se exporta para validar la primera cita ANTES de insertar la venta y así no quemar códigos.
- */
 export async function validarHorarioDisponible(tx: Db, idPaciente: number, horario: HorarioCitaDto) {
   const hora = normalizarHora(horario.hora)
   await exigirFisioterapeutaActivo(tx, horario.idFisioterapeuta)
@@ -143,7 +131,6 @@ async function exigirFechaFutura(tx: Db, fecha: string, hora: string) {
   if (!futura) throw AppError.badRequest('La cita debe ser en una fecha y hora futuras')
 }
 
-/** Bloquea el bloque horario para que dos citas simultáneas no superen el cupo. Devuelve su capacidad. */
 async function bloquearHorario(tx: Db, fecha: string, hora: string): Promise<number> {
   const [horario] = await tx.select<{ capacidad: number }>(
     `SELECT capacidad FROM tbHorarioAtencion
@@ -171,7 +158,6 @@ async function exigirPacienteLibre(tx: Db, idPaciente: number, fecha: string, ho
   if (citas.length > 0) throw AppError.conflict('El paciente ya tiene una cita a esa hora')
 }
 
-/** Devuelve el número de la próxima sesión, o explica por qué no se puede agendar. */
 function calcularNumeroSesion(sesiones: SesionesVenta): number {
   if (sesiones.sesionesRestantes <= 0) throw AppError.conflict('El paquete no tiene sesiones disponibles')
 
@@ -182,12 +168,8 @@ function calcularNumeroSesion(sesiones: SesionesVenta): number {
   return consumidas + 1
 }
 
-/**
- * Las sesiones de un paquete van en orden: la nueva debe ser después de la última ya agendada
- * (se pueden agendar varias de una vez, pero la 3.ª no puede quedar antes que la 2.ª).
- */
 async function exigirDespuesDeLaUltimaSesion(tx: Db, fuente: FuenteSesion, fecha: string, hora: string) {
-  if (fuente.idVenta === null) return // la sesión gratis es una sola cita
+  if (fuente.idVenta === null) return
 
   const [ultima] = await tx.select<{ numeroSesion: number; fecha: string; hora: string; posterior: number }>(
     `SELECT numero_sesion, fecha, hora, TIMESTAMP(?, ?) > TIMESTAMP(fecha, hora) AS posterior
@@ -202,7 +184,6 @@ async function exigirDespuesDeLaUltimaSesion(tx: Db, fuente: FuenteSesion, fecha
   }
 }
 
-/** Numera las sesiones vigentes de un paquete en el orden en que ocurren (1, 2, 3...), sin huecos ni repetidos. */
 async function renumerarSesiones(tx: Db, idVenta: number) {
   await tx.query(
     `UPDATE tbCita c
@@ -225,8 +206,6 @@ async function exigirCitaReprogramable(tx: Db, idCitaOrigen: number, fuente: Fue
   }
 }
 
-// ---------------------------------------------------------------- cancelar y asistencia
-
 async function bloquearCita(tx: Db, idCita: number): Promise<CitaParaCambio> {
   return tx.exigir<CitaParaCambio>(
     `SELECT estado, idPaciente, idVenta, idSesionGratis,
@@ -242,7 +221,6 @@ function exigirProgramada(cita: CitaParaCambio) {
   if (cita.estado !== 'programada') throw AppError.conflict(`La cita ya está ${cita.estado.replace('_', ' ')}`)
 }
 
-/** El motivo debe estar en el catálogo que se ofrece al cancelar y al reprogramar. */
 async function exigirMotivoDeCancelacion(idMotivoCancelacion: number) {
   await db.exigir(
     'SELECT 1 FROM tbMotivoCancelacion WHERE idMotivoCancelacion = ? AND activo = 1 AND es_reprogramacion = 0',
@@ -251,14 +229,12 @@ async function exigirMotivoDeCancelacion(idMotivoCancelacion: number) {
   )
 }
 
-/** Cancela a tiempo (hasta 1 hora antes): no descuenta la sesión y se puede reprogramar. */
 export async function cancelar(idCita: number, datos: CancelarCitaDto, idUsuario: number) {
   await exigirMotivoDeCancelacion(datos.idMotivoCancelacion)
   await withTransaction((tx) => cancelarEnTransaccion(tx, idCita, datos, idUsuario))
   return { idCita, estado: 'cancelada' }
 }
 
-/** Cancela una cita programada a tiempo y deja registrado quién, cuándo y por qué. */
 async function cancelarEnTransaccion(tx: Db, idCita: number, datos: CancelarCitaDto, idUsuario: number) {
   const cita = await bloquearCita(tx, idCita)
   exigirProgramada(cita)
@@ -271,16 +247,10 @@ async function cancelarEnTransaccion(tx: Db, idCita: number, datos: CancelarCita
      WHERE idCita = ?`,
     [datos.idMotivoCancelacion, datos.observacion ?? null, idUsuario, idCita],
   )
-  // Si se cancela una sesión del medio, las siguientes suben de número (la 3.ª pasa a ser la 2.ª)
   if (cita.idVenta !== null) await renumerarSesiones(tx, cita.idVenta)
   return cita
 }
 
-/**
- * Pasa una cita a otro día u hora: cancela la original con el motivo elegido (el mismo catálogo que al cancelar) y crea
- * la nueva apuntando a ella (idCitaOrigen). Todo en una transacción: si el nuevo horario no vale, la original queda como estaba.
- * Con las dos filas enlazadas, el historial del paciente muestra de qué día a qué día se movió, por qué y quién lo hizo.
- */
 export async function reprogramar(idCita: number, { idMotivoCancelacion, ...horario }: ReprogramarCitaDto, idUsuario: number) {
   await exigirMotivoDeCancelacion(idMotivoCancelacion)
   const idNueva = await withTransaction(async (tx) => {
@@ -297,10 +267,6 @@ export async function reprogramar(idCita: number, { idMotivoCancelacion, ...hora
   return db.exigir('SELECT * FROM vwCitaAgenda WHERE idCita = ?', [idNueva], 'Cita no encontrada')
 }
 
-/**
- * Marca a mano si el paciente vino o no. "no_asistio" sí descuenta la sesión.
- * Al marcar "asistio" se revisa si el paciente ganó una sesión gratis.
- */
 export async function marcarAsistencia(idCita: number, { estado, observacion }: AsistenciaCitaDto, idUsuario: number) {
   const sesionGratisGanada = await withTransaction(async (tx) => {
     const cita = await bloquearCita(tx, idCita)
@@ -315,11 +281,6 @@ export async function marcarAsistencia(idCita: number, { estado, observacion }: 
   return { idCita, estado, sesionGratisGanada }
 }
 
-/**
- * Premio único: el paciente gana 1 sesión gratis la primera vez que asiste a 10 sesiones (de
- * paquetes que acumulan) dentro de 6 meses. Si ya recibió su premio, no se le da otro.
- * Vence DIAS_VIGENCIA_SESION_GRATIS días después de la 10.ª sesión.
- */
 async function otorgarSesionGratisSiCorresponde(tx: Db, idPaciente: number): Promise<boolean> {
   const premios = await tx.select('SELECT 1 FROM tbSesionGratis WHERE idPaciente = ?', [idPaciente])
   if (premios.length > 0) return false
@@ -351,14 +312,11 @@ async function otorgarSesionGratisSiCorresponde(tx: Db, idPaciente: number): Pro
   return resultado.affectedRows > 0
 }
 
-// ---------------------------------------------------------------- consultas
-
 export const agendaDelDia = () => db.select('SELECT * FROM vwCitaDia ORDER BY hora, paciente')
 
 export const agenda = ({ desde, hasta }: AgendaDto) =>
   db.select('SELECT * FROM vwCitaAgenda WHERE fecha BETWEEN ? AND ? ORDER BY fecha, hora, paciente', [desde, hasta])
 
-/** Cupos libres de cada bloque horario de una fecha. */
 export const cupos = (fecha: string) =>
   db.select(
     `SELECT h.hora_inicio AS hora, h.capacidad, COUNT(c.idCita) AS ocupados,
@@ -371,14 +329,12 @@ export const cupos = (fecha: string) =>
     [fecha, fecha],
   )
 
-/** Filtro SQL de las vistas de sesiones: un paciente por su id, o la búsqueda por nombre, apellido o DNI. */
 function filtroPaciente({ idPaciente, buscar }: Pick<BuscarSesionesDto, 'idPaciente' | 'buscar'>, tabla = '') {
   return idPaciente !== undefined
     ? { sql: `${tabla}idPaciente = ?`, params: [idPaciente] }
     : filtroBusqueda(buscar ?? '', [`${tabla}paciente`, `${tabla}dni`])
 }
 
-/** Paquetes de un paciente con sus sesiones (para el formulario de citas). */
 export function sesiones(consulta: BuscarSesionesDto) {
   const filtro = filtroPaciente(consulta, 's.')
   const disponibles = consulta.soloDisponibles ? 'AND s.sesiones_restantes > 0' : ''
@@ -393,7 +349,6 @@ export function sesiones(consulta: BuscarSesionesDto) {
   )
 }
 
-/** Sesiones gratis ganadas y aún sin canjear (no vencidas) de un paciente o de los que coinciden con la búsqueda. */
 export function sesionesGratis(consulta: BuscarSesionesDto) {
   const filtro = filtroPaciente(consulta)
   return db.select(`SELECT * FROM vwSesionGratisDisponible WHERE ${filtro.sql} ORDER BY paciente LIMIT 50`, filtro.params)

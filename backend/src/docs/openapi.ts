@@ -6,7 +6,6 @@ import { rutasPacientes } from './rutas/pacientes'
 import { rutasSistema } from './rutas/sistema'
 import { rutasVentas } from './rutas/ventas'
 
-/** Documentación de la API en formato OpenAPI 3; Swagger UI la muestra en /swagger. */
 export const openapi = {
   openapi: '3.0.3',
   info: {

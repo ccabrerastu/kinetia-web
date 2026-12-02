@@ -8,7 +8,6 @@ interface BarraSemanaProps {
   onHoy: () => void
 }
 
-/** Flechas para pasar a la semana anterior o siguiente, y volver a la de hoy. */
 export function BarraSemana({ esSemanaDeHoy, onAnterior, onSiguiente, onHoy }: BarraSemanaProps) {
   return (
     <div className="grid grid-cols-[auto_1fr_auto] gap-2 sm:flex">

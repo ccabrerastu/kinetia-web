@@ -11,14 +11,12 @@ interface HorarioFijoOpcionProps {
   opcion: Opcion
   valor: HorarioFijoElegido
   onCambiar: (cambios: Partial<HorarioFijoElegido>) => void
-  /** Fecha y hora ya elegidas arriba: de ellas sale "todos los martes a las 19:00". */
   fecha: string
   hora: string
   errorCantidad?: string
   disabled?: boolean
 }
 
-/** "Repetir cada semana": agenda de una vez las sesiones del paquete el mismo día y a la misma hora. */
 export function HorarioFijoOpcion({ opcion, valor, onCambiar, fecha, hora, errorCantidad, disabled }: HorarioFijoOpcionProps) {
   if (!opcion.disponible) return <Alerta tono="info">{opcion.motivo}</Alerta>
 

@@ -14,7 +14,6 @@ interface AsistioDialogoProps {
   cita: CitaDeAgenda
   open: boolean
   onOpenChange: (abierto: boolean) => void
-  /** Se llama cuando la asistencia ya quedó marcada; trae un aviso si el paciente ganó su sesión gratis. */
   alMarcar: (aviso?: string) => void
 }
 
@@ -37,7 +36,6 @@ interface FormularioProps {
   alMarcar: (aviso?: string) => void
 }
 
-/** Se monta solo mientras la ventana está abierta, así cada vez que se abre empieza vacío. */
 function Formulario({ cita, alCerrar, alMarcar }: FormularioProps) {
   const [observacion, setObservacion] = useState('')
   const [error, setError] = useState<string | null>(null)

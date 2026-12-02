@@ -7,7 +7,6 @@ interface EstadoNavegacion {
   from?: { pathname: string; search?: string }
 }
 
-/** Deja pasar solo a usuarios con sesión; el resto va al login y regresa luego a donde iba. */
 export function RutaPrivada() {
   const { sesion } = useAuth()
   const location = useLocation()
@@ -17,7 +16,6 @@ export function RutaPrivada() {
   return <Outlet />
 }
 
-/** Rutas como el login: si ya hay sesión, no tiene sentido mostrarlas; se vuelve a la pantalla que se quería abrir. */
 export function RutaPublica() {
   const { sesion } = useAuth()
   const origen = (useLocation().state as EstadoNavegacion | null)?.from
@@ -27,7 +25,6 @@ export function RutaPublica() {
   return <Outlet />
 }
 
-/** Pantallas solo para administradores: a quien no lo es se le devuelve al inicio. Va dentro de `RutaPrivada`. */
 export function RutaAdmin() {
   const { sesion } = useAuth()
 

@@ -5,7 +5,6 @@ import { FormField, type FormFieldProps } from './form-field'
 
 type PasswordFieldProps = Omit<FormFieldProps, 'type' | 'icon' | 'endAdornment'>
 
-/** Campo de contraseña con botón para mostrar u ocultar lo escrito. */
 export function PasswordField(props: PasswordFieldProps) {
   const [visible, setVisible] = useState(false)
 

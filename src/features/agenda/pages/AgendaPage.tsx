@@ -38,7 +38,6 @@ export default function AgendaPage() {
 
 const SIN_CITAS: CitaDeAgenda[] = []
 
-/** Calendario de la semana: completo en pantallas grandes, día por día en el celular. */
 function Calendario({ agenda, catalogos }: { agenda: Agenda; catalogos: Catalogos }) {
   const { dias, hoy, indiceDia, citas } = agenda
   const { horarios } = catalogos

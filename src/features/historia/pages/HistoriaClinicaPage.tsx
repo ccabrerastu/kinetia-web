@@ -6,7 +6,6 @@ import { useListaPaginada } from '@/lib/useListaPaginada'
 import { ListaPacientes } from '../components/ListaPacientes'
 import { listarHistoria } from '../historia.api'
 
-/** Lista de pacientes (8 por página) para ver su historia clínica o exportarla a PDF. */
 export default function HistoriaClinicaPage() {
   const { buscar, lista, cambiarBusqueda, irAPagina } = useListaPaginada(listarHistoria)
 

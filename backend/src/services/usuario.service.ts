@@ -4,7 +4,6 @@ import { COSTO_HASH_PASSWORD } from '../config/negocio'
 import { AppError } from '../errors/AppError'
 import type { CrearUsuarioDto } from '../schemas/usuario.schema'
 
-
 export function listar() {
   return db.select(
     `SELECT u.idUsuario, u.nombres, u.apellidos, u.usuario, r.nombre AS rol, u.activo, u.creado_en
@@ -14,7 +13,6 @@ export function listar() {
   )
 }
 
-/** Crea un usuario del sistema y deja registrado quién lo creó (null solo para el primer administrador). */
 export async function crear({ password, ...datos }: CrearUsuarioDto, idUsuarioRegistro: number | null) {
   await db.exigir('SELECT idRol FROM tbRol WHERE idRol = ? AND activo = 1', [datos.idRol], 'El rol no existe')
 

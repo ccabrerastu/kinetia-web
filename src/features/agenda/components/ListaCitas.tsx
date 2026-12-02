@@ -36,13 +36,10 @@ function ItemCita({ cita, alElegir }: ItemCitaProps) {
 
 interface ListaCitasProps {
   citas: CitaDeAgenda[]
-  /** Se llama al tocar una cita. */
   alElegir: (cita: CitaDeAgenda) => void
-  /** Cupos de ese horario; si las citas lo llenan se muestra "Lleno". */
   capacidad: number
 }
 
-/** Las citas de un mismo día y hora, una debajo de otra. */
 export function ListaCitas({ citas, capacidad, alElegir }: ListaCitasProps) {
   if (citas.length === 0) return null
 

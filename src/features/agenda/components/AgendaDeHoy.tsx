@@ -10,7 +10,6 @@ import { agruparCitas, capacidadDe, citasDe, horasDeAtencion } from '../agrupar'
 import { useCitasDeHoy } from '../hooks/useCitasDeHoy'
 import { TarjetaCita } from './TarjetaCita'
 
-/** Desde esta hora ("HH:MM") las citas son del turno de la tarde. */
 const MEDIODIA = '12:00'
 
 interface HorasDelDiaProps {
@@ -20,7 +19,6 @@ interface HorasDelDiaProps {
   alCambiar: (aviso?: string) => void
 }
 
-/** Cada hora de atención de hoy con sus citas debajo. */
 function HorasDelDia({ hoy, citas, ...acciones }: HorasDelDiaProps) {
   const { horarios } = acciones.catalogos
   const diaSemana = diaDeSemana(hoy)
@@ -66,7 +64,6 @@ function HorasDelDia({ hoy, citas, ...acciones }: HorasDelDiaProps) {
   )
 }
 
-/** Las citas de hoy ordenadas por hora, con lo que se puede hacer con cada una. */
 export function AgendaDeHoy() {
   const { hoy, citas, recargar } = useCitasDeHoy()
   const [aviso, setAviso] = useState<string>()

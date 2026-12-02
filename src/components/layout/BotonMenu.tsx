@@ -3,12 +3,10 @@ import { ANILLO_FOCO_OSCURO } from '@/lib/estilos'
 import { cn } from '@/lib/utils'
 
 interface BotonMenuProps {
-  /** Si el menú está desplegado ahora mismo (cambia la etiqueta para lectores de pantalla). */
   abierto: boolean
   onClick: () => void
 }
 
-/** El botón hamburguesa: abre el menú y, estando abierto, lo cierra desde el mismo lugar. */
 export function BotonMenu({ abierto, onClick }: BotonMenuProps) {
   return (
     <button

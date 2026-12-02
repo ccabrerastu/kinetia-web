@@ -6,7 +6,6 @@ import { Cargando } from '@/components/ui/cargando'
 import type { Catalogos } from '../types'
 import { useCatalogos } from '../useCatalogos'
 
-/** Muestra su contenido cuando los catálogos ya cargaron; mientras tanto, carga o error con "Reintentar". */
 export function ConCatalogos({ children }: { children: (catalogos: Catalogos) => ReactNode }) {
   const catalogos = useCatalogos()
 

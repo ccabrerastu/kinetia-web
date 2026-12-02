@@ -6,9 +6,7 @@ import { cn } from '@/lib/utils'
 import { obtenerCupos } from '../citas.api'
 
 interface SelectorHoraProps {
-  /** Fecha elegida (AAAA-MM-DD); mientras esté vacía no se muestran horas. */
   fecha: string
-  /** Hora elegida, "HH:MM". */
   value: string
   onChange: (hora: string) => void
   error?: string
@@ -17,7 +15,6 @@ interface SelectorHoraProps {
 
 const FECHA_VALIDA = /^\d{4}-\d{2}-\d{2}$/
 
-/** Horas de atención de un día, con los cupos libres de cada una. Las llenas no se pueden elegir. */
 export function SelectorHora({ fecha, value, onChange, error, disabled }: SelectorHoraProps) {
   const cupos = useConsulta(FECHA_VALIDA.test(fecha) ? fecha : null, obtenerCupos)
 

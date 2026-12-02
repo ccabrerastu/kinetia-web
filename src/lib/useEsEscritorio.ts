@@ -8,7 +8,6 @@ function suscribirse(avisar: () => void) {
   return () => consulta.removeEventListener('change', avisar)
 }
 
-/** Si la pantalla es de escritorio (laptop o más grande); se actualiza solo al girar o redimensionar. */
 export const useEsEscritorio = () =>
   useSyncExternalStore(
     suscribirse,

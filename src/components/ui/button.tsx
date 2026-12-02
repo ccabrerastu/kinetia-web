@@ -28,7 +28,6 @@ export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean
-  /** Muestra un indicador de carga y bloquea el botón. */
   loading?: boolean
 }
 

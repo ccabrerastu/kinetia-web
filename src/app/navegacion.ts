@@ -4,10 +4,8 @@ import { CalendarDays, CalendarPlus, ClipboardList, Receipt, UserCog, UserPlus, 
 export interface ElementoMenu {
   ruta: string
   etiqueta: string
-  /** Frase corta que acompaña a la opción en la pantalla de inicio. */
   descripcion: string
   icono: LucideIcon
-  /** Solo la ven (y pueden entrar) los administradores. */
   soloAdmin?: boolean
 }
 
@@ -75,12 +73,9 @@ const REGISTRAR_USUARIO: ElementoMenu = {
   soloAdmin: true,
 }
 
-/** Opciones del menú lateral, en orden. Para agregar una pantalla, súmala aquí y en App.tsx. */
 export const ELEMENTOS_MENU: ElementoMenu[] = [REGISTRAR_PACIENTE, PACIENTES, PAGOS, VENTAS, AGENDAR_CITA, AGENDA, HISTORIA_CLINICA, REGISTRAR_USUARIO]
 
-/** Accesos de la pantalla de inicio: el menú más atajos a las acciones más frecuentes. */
 export const ACCESOS_INICIO: ElementoMenu[] = [REGISTRAR_PACIENTE, PACIENTES, REGISTRAR_PAGO, PAGOS, VENTAS, AGENDAR_CITA, AGENDA, HISTORIA_CLINICA, REGISTRAR_USUARIO]
 
-/** Deja solo las opciones que el rol puede usar. */
 export const visiblesPara = (elementos: ElementoMenu[], rol: string | null) =>
   elementos.filter((elemento) => !elemento.soloAdmin || rol === ROL_ADMIN)

@@ -10,7 +10,6 @@ const ANONIMO: EstadoSesion = { estado: 'anonimo', usuario: null }
 const CARGANDO: EstadoSesion = { estado: 'cargando', usuario: null }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  // Solo hay que esperar al servidor si quedó un token guardado de una visita anterior.
   const [sesion, setSesion] = useState<EstadoSesion>(() => (tokenStorage.obtener() ? CARGANDO : ANONIMO))
 
   const cerrarSesion = useCallback(() => {
@@ -25,7 +24,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return usuario
   }, [])
 
-  // Al abrir la app: si hay un token guardado, se valida con el servidor.
   useEffect(() => {
     configurarSesionApi({ obtenerToken: tokenStorage.obtener, alExpirarSesion: cerrarSesion })
     if (!tokenStorage.obtener()) return
@@ -43,7 +41,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [cerrarSesion])
 
-  // Si se cierra la sesión en otra pestaña, esta también debe cerrarse.
   useEffect(() => {
     const alCambiarAlmacenamiento = (evento: StorageEvent) => {
       const afectaAlToken = evento.key === null || evento.key === CLAVE_TOKEN

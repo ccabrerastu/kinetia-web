@@ -17,7 +17,6 @@ const TIPOS_LOGO = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/svg+
 const filtrarTipos = (permitidos: Set<string>, mensaje: string): multer.Options['fileFilter'] =>
   (_req, archivo, cb) => (permitidos.has(archivo.mimetype) ? cb(null, true) : cb(AppError.badRequest(mensaje)))
 
-/** El archivo se guarda con un nombre único (nombre de alojamiento), nunca con el que envía el cliente. */
 export const subirComprobante = multer({
   storage: multer.diskStorage({
     destination: COMPROBANTES_DIR,
@@ -27,7 +26,6 @@ export const subirComprobante = multer({
   fileFilter: filtrarTipos(TIPOS_COMPROBANTE, 'El comprobante debe ser una imagen (JPG, PNG, WEBP) o un PDF'),
 }).single('comprobante')
 
-/** El logo siempre se llama logo.<ext> y vive en la carpeta /logo de la raíz del proyecto. */
 export const subirLogo = multer({
   storage: multer.diskStorage({
     destination: LOGO_DIR,

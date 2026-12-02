@@ -1,34 +1,24 @@
 import { formatearFecha, formatearHora } from '@/lib/texto'
 import type { SesionGratis, SesionPaquete, SolicitudCita } from './types'
 
-/** Una de las "sesiones" que el paciente puede agendar: un paquete con sesiones, o una sesión gratis. */
 export interface OpcionCita {
-  /** Identifica la opción en el formulario ("paquete-3" / "gratis-1"). */
   clave: string
   titulo: string
   detalle: string
-  /** No se puede agendar ahora; `motivoBloqueo` explica por qué. */
   bloqueada: boolean
   motivoBloqueo: string | null
-  /** Aviso de que la cita debe ir después de otra ya agendada; null si no hay restricción. */
   restriccion: string | null
-  /** Primer día que se puede elegir (AAAA-MM-DD): el de su última cita; null si no hay restricción. */
   fechaMinima: string | null
-  /** Si se puede agendar con horario fijo (todas las semanas); null en la sesión gratis. */
   horarioFijo: HorarioFijoOpcion | null
-  /** Qué enviar al servidor para agendar con esta opción. */
   origen: Pick<SolicitudCita, 'idVenta' | 'idSesionGratis'>
 }
 
 export interface HorarioFijoOpcion {
   disponible: boolean
-  /** Sesiones que le quedan por agendar (el máximo de un horario fijo). */
   restantes: number
-  /** Por qué no está disponible; null si lo está. */
   motivo: string | null
 }
 
-/** El horario fijo pide el paquete pagado por completo, sin otro horario fijo y con al menos 2 sesiones por agendar. */
 function horarioFijoDe(sesion: SesionPaquete): HorarioFijoOpcion {
   const motivo =
     sesion.saldoPendiente > 0
@@ -57,8 +47,8 @@ function deSesionGratis({ idSesionGratis, venceEn }: SesionGratis): OpcionCita {
 
 function dePaquete(sesion: SesionPaquete): OpcionCita {
   const usadas = sesion.sesionesTotal - sesion.sesionesRestantes
-  const sinSaldo = usadas >= sesion.sesionesPermitidas // tope por segundo abono pendiente
-  const ultima = sesion.ultimaCita // "AAAA-MM-DD HH:MM:SS"
+  const sinSaldo = usadas >= sesion.sesionesPermitidas
+  const ultima = sesion.ultimaCita
 
   return {
     clave: `paquete-${sesion.idVenta}`,
@@ -78,7 +68,6 @@ function dePaquete(sesion: SesionPaquete): OpcionCita {
   }
 }
 
-/** Junta los paquetes y las sesiones gratis del paciente; la sesión gratis va primero porque vence. */
 export const construirOpciones = (paquetes: SesionPaquete[], gratis: SesionGratis[]): OpcionCita[] => [
   ...gratis.map(deSesionGratis),
   ...paquetes.map(dePaquete),

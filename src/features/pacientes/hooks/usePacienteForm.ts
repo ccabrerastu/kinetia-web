@@ -18,19 +18,16 @@ const VALORES_INICIALES: PacienteFormValues = {
   idCanalCaptacion: '',
 }
 
-/** Los campos del servidor se llaman igual que los del formulario. */
 const CAMPOS_SERVIDOR = Object.fromEntries(Object.keys(VALORES_INICIALES).map((campo) => [campo, campo])) as Record<
   string,
   Campo
 >
 
-/** Lo que se acepta al escribir en cada campo (el DNI y el teléfono solo admiten dígitos). */
 const LIMPIAR: Partial<Record<Campo, (valor: string) => string>> = {
   dni: (valor) => soloDigitos(valor, 15),
   telefono: (valor) => soloDigitos(valor, 15),
 }
 
-/** Lógica del formulario de registro de paciente: valores, validación, envío y resultado. */
 export function usePacienteForm() {
   const [valores, setValores] = useState<PacienteFormValues>(VALORES_INICIALES)
   const [errores, setErrores] = useState<Errores>({})

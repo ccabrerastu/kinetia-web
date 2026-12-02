@@ -19,7 +19,6 @@ export interface OrigenPrecio {
   nombre: string
   requiereConvenio: number
   esPrecioLista: number
-  /** La sesión no se cobra (S/ 0) y no lleva medio de pago. */
   esCanje: number
 }
 
@@ -52,7 +51,6 @@ export interface Paquete {
   numSesiones: number
   duracionMin: number
   idPaqueteSiguiente: number | null
-  /** Solo se vende a precio regular (la primera terapia). */
   soloPrecioLista: number
   precios: PrecioPaquete[]
 }
@@ -68,7 +66,6 @@ export interface Rol {
   nombre: string
 }
 
-/** Todos los catálogos activos, tal como los entrega GET /api/catalogos. */
 export interface Catalogos {
   paquetes: Paquete[]
   patologias: Patologia[]

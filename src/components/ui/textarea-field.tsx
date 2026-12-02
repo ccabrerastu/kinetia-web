@@ -6,11 +6,9 @@ interface TextareaFieldProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaEle
   label: string
   value: string
   onChange: (valor: string) => void
-  /** Mensaje de error; si existe, el campo se marca como inválido. */
   error?: string
 }
 
-/** Campo de texto de varias líneas con su etiqueta, el contador de caracteres (si hay `maxLength`) y el error. */
 export function TextareaField({ label, value, onChange, error, maxLength, className, ...props }: TextareaFieldProps) {
   const id = useId()
   const errorId = `${id}-error`

@@ -13,19 +13,13 @@ import { ReprogramarCitaDialogo } from './ReprogramarCitaDialogo'
 interface AccionesCitaProps {
   cita: CitaDeAgenda
   catalogos: Catalogos
-  /** Se llama tras cambiar la cita; `aviso` trae un mensaje para mostrar (ej. sesión gratis ganada). */
   alCambiar: (aviso?: string) => void
 }
 
-/** "AAAA-MM-DD HH:MM" se compara como texto: solo después de la hora de la cita se puede marcar la asistencia. */
 const yaEsHora = ({ fecha, hora }: CitaDeAgenda) => `${fecha} ${formatearHora(hora)}` <= `${hoyISO()} ${horaActual()}`
 
 type Ventana = 'cancelar' | 'reprogramar' | 'asistio'
 
-/**
- * Lo que se puede hacer con una cita programada: reprogramarla o cancelarla (hasta 1 hora antes),
- * o marcar si el paciente vino (después de la hora).
- */
 export function AccionesCita({ cita, catalogos, alCambiar }: AccionesCitaProps) {
   const [ventana, setVentana] = useState<Ventana | null>(null)
   const [marcando, setMarcando] = useState<Asistencia | null>(null)
@@ -37,7 +31,6 @@ export function AccionesCita({ cita, catalogos, alCambiar }: AccionesCitaProps) 
     if (!abierta) setVentana(null)
   }
 
-  /** "No asistió" se marca con un toque; "Asistió" abre una ventana para la observación de la sesión. */
   const marcarNoAsistio = async () => {
     setMarcando('no_asistio')
     setError(null)
@@ -79,7 +72,7 @@ export function AccionesCita({ cita, catalogos, alCambiar }: AccionesCitaProps) 
     )
   }
 
-  if (!yaEsHora(cita)) return null // falta menos de 1 hora: ya no se cambia y aún no se marca
+  if (!yaEsHora(cita)) return null
 
   return (
     <div className="mt-3 space-y-2">

@@ -7,14 +7,11 @@ interface DialogoProps {
   open: boolean
   onOpenChange: (abierto: boolean) => void
   titulo: string
-  /** Frase corta que explica para qué es la ventana (también la leen los lectores de pantalla). */
   descripcion: string
-  /** `amplio` para contenido grande, como un formulario largo. */
   ancho?: 'normal' | 'amplio'
   children: ReactNode
 }
 
-/** Ventana que se abre encima de la pantalla. En el celular ocupa casi todo el ancho; Esc o tocar fuera la cierran. */
 export function Dialogo({ open, onOpenChange, titulo, descripcion, ancho = 'normal', children }: DialogoProps) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -29,7 +26,6 @@ export function Dialogo({ open, onOpenChange, titulo, descripcion, ancho = 'norm
           <DialogPrimitive.Title className="pr-10 text-xl font-extrabold tracking-tight">{titulo}</DialogPrimitive.Title>
           <DialogPrimitive.Description className="mt-1 text-sm text-muted-foreground">{descripcion}</DialogPrimitive.Description>
           <div className="mt-5">{children}</div>
-          {/* Va al final del contenido para que al abrir el foco caiga en el primer campo, no en la X. */}
           <DialogPrimitive.Close
             aria-label="Cerrar"
             className="absolute top-3 right-3 grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring/30 focus-visible:outline-none"

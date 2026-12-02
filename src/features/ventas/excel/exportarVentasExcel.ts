@@ -6,7 +6,6 @@ import { formatearFecha, horaActual, hoyISO } from '@/lib/texto'
 import { alertaDeLaVenta, detalleDelEstado, estadoDeLaVenta, tipoDePrecio, type EstadoVenta } from '../resumen'
 import type { ResumenVenta } from '../types'
 
-// Colores en ARGB (el formato de Excel). El azul es el de la marca.
 const AZUL = 'FF001242'
 const AZUL_SUAVE = 'FFEEF1FB'
 const FILA_ALTERNA = 'FFF6F8FD'
@@ -39,7 +38,6 @@ interface ColumnaExcel {
   alinear?: Alineacion
 }
 
-/** "AAAA-MM-DD" como fecha de Excel, a medianoche UTC para que ninguna zona horaria la corra de día. */
 const comoFecha = (iso: string) => {
   const [anio, mes, dia] = iso.split('-').map(Number)
   return new Date(Date.UTC(anio, mes - 1, dia))
@@ -47,7 +45,6 @@ const comoFecha = (iso: string) => {
 
 const fechaDeVenta = (venta: ResumenVenta) => venta.fechaVenta.slice(0, 10)
 
-// Todas las columnas de la hoja (en pantalla se juntan para que quepan; en Excel no hace falta).
 const COLUMNAS: ColumnaExcel[] = [
   { titulo: 'ID venta', ancho: 11, valor: (v) => v.codigoVenta, alinear: 'center' },
   { titulo: 'Fecha de venta', ancho: 13, valor: (v) => comoFecha(fechaDeVenta(v)), formato: 'dd/mm/yyyy', alinear: 'center' },
@@ -78,7 +75,6 @@ const BORDES: Partial<Borders> = { top: linea, left: linea, bottom: linea, right
 
 const relleno = (argb: string) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } }) as const
 
-/** La franja azul de arriba: el logo a la izquierda y el título a la derecha. */
 function dibujarBanda(hoja: Worksheet, logo: LogoImagen, idLogo: number) {
   hoja.mergeCells(FILA_BANDA, 1, FILA_BANDA, COLUMNAS.length)
   const banda = hoja.getCell(FILA_BANDA, 1)
@@ -88,8 +84,6 @@ function dibujarBanda(hoja: Worksheet, logo: LogoImagen, idLogo: number) {
   banda.alignment = { horizontal: 'right', vertical: 'middle', indent: 1 }
   hoja.getRow(FILA_BANDA).height = 44
 
-  // El logo se ancla con un desplazamiento exacto (en EMU, la unidad de Excel: 9525 por píxel) para dejarle margen
-  // a la izquierda y centrarlo en la franja; el desplazamiento "fraccional" de ExcelJS depende del ancho de la columna.
   const anchoLogo = 196
   const altoLogo = Math.round((anchoLogo * logo.alto) / logo.ancho)
   const posicion = {
@@ -99,7 +93,6 @@ function dibujarBanda(hoja: Worksheet, logo: LogoImagen, idLogo: number) {
   hoja.addImage(idLogo, posicion as unknown as Parameters<Worksheet['addImage']>[1])
 }
 
-/** Debajo de la franja: cuándo se exportó, cuántos pagos hay y qué se buscó. */
 function dibujarInformacion(hoja: Worksheet, total: number, buscar: string) {
   hoja.mergeCells(FILA_INFO, 1, FILA_INFO, COLUMNAS.length)
   const celda = hoja.getCell(FILA_INFO, 1)
@@ -123,7 +116,6 @@ function dibujarEncabezado(hoja: Worksheet) {
   hoja.getRow(FILA_ENCABEZADO).height = 34
 }
 
-/** El estado se pinta como una etiqueta de color y la alerta va en rojo, igual que en pantalla. */
 function resaltar(celda: Cell, columna: ColumnaExcel, venta: ResumenVenta) {
   if (columna.titulo === 'Estado') {
     const color = COLOR_ESTADO[estadoDeLaVenta(venta)]
@@ -154,11 +146,9 @@ function dibujarFilas(hoja: Worksheet, ventas: ResumenVenta[]): number {
   return FILA_ENCABEZADO + ventas.length
 }
 
-/** Los totales: lo pagado (con fórmula, para que se recalcule al filtrar) y el saldo que sigue por cobrar. */
 function dibujarTotales(hoja: Worksheet, ventas: ResumenVenta[], ultimaFila: number) {
   const fila = ultimaFila + 1
   const pagado = ventas.reduce((suma, venta) => suma + venta.montoPagado, 0)
-  // El saldo vigente de cada venta está en su último pago: sumar todos los saldos contaría de más.
   const porCobrar = ventas.filter((venta) => venta.esUltimoPago).reduce((suma, venta) => suma + (venta.saldoPendiente ?? 0), 0)
   const columnaPagado = indiceDe('Monto pagado')
   const letraPagado = hoja.getColumn(columnaPagado).letter
@@ -184,7 +174,6 @@ function dibujarTotales(hoja: Worksheet, ventas: ResumenVenta[], ultimaFila: num
   nota.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 }
 }
 
-/** Genera el Excel de ventas (con el diseño de la marca) y lo descarga. */
 export async function exportarVentasExcel(ventas: ResumenVenta[], buscar: string) {
   const [{ default: ExcelJS }, logo] = await Promise.all([import('exceljs'), cargarLogo()])
   const libro = new ExcelJS.Workbook()

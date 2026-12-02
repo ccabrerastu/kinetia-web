@@ -2,7 +2,6 @@ import { z } from 'zod'
 import { formatearSoles, hoyISO } from '@/lib/texto'
 import type { ContextoVenta } from '../contexto'
 
-/** Lo que se escribe o elige en el formulario: todo como texto. */
 export interface VentaFormValues {
   idPaquete: string
   idOrigenPrecio: string
@@ -16,21 +15,15 @@ export interface VentaFormValues {
   hora: string
 }
 
-/** Lo que se valida: los valores del formulario más el paciente elegido y si ya hay comprobante. */
 export interface VentaEntrada extends VentaFormValues {
   idPaciente: string
   tieneComprobante: boolean
 }
 
-/** Cualquier campo del formulario de pago, para guardar su error. */
 export type CampoVenta = keyof VentaEntrada
 
 const obligatorio = (mensaje: string) => z.string().min(1, mensaje)
 
-/**
- * Reglas del formulario de pago. Varias dependen de lo elegido (convenio, comprobante, si es un
- * abono...), por eso el esquema se arma con el contexto. Las del servidor son las mismas.
- */
 export const crearVentaSchema = (contexto: ContextoVenta) =>
   z
     .object({
@@ -50,7 +43,6 @@ export const crearVentaSchema = (contexto: ContextoVenta) =>
     .superRefine((venta, ctx) => {
       const faltante = (campo: keyof VentaEntrada, message: string) => ctx.addIssue({ code: 'custom', path: [campo], message })
 
-      // Un canje no se cobra: sin monto ni medio de pago.
       if (!contexto.esCanje && !venta.montoPagado) faltante('montoPagado', 'Ingresa el monto pagado')
       else if (!contexto.esCanje && Number(venta.montoPagado) <= 0) faltante('montoPagado', 'El monto debe ser mayor a 0')
       if (!contexto.esCanje && !venta.idMedioPago) faltante('idMedioPago', 'Selecciona el medio de pago')
@@ -67,7 +59,7 @@ export const crearVentaSchema = (contexto: ContextoVenta) =>
       if (contexto.requiereConvenio && !venta.idConvenio) faltante('idConvenio', 'Selecciona la empresa del convenio')
       if (contexto.requiereComprobante && !venta.tieneComprobante) faltante('tieneComprobante', 'Adjunta el comprobante del pago')
 
-      if (contexto.esAbono) return // un abono no pide motivo ni cita
+      if (contexto.esAbono) return
 
       if (venta.idPatologias.length === 0) faltante('idPatologias', 'Selecciona al menos un motivo de consulta')
       if (contexto.requiereDetalle && !venta.motivoOtros) faltante('motivoOtros', 'Escribe el detalle del motivo')

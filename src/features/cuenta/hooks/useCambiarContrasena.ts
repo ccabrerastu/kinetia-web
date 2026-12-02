@@ -8,13 +8,11 @@ type Errores = Partial<Record<Campo, string>>
 
 const VALORES_INICIALES: ContrasenaFormValues = { contrasenaActual: '', contrasenaNueva: '', confirmacion: '' }
 
-/** Cómo se llaman en el servidor los campos que pueden venir con error. */
 const CAMPOS_SERVIDOR: Record<string, Campo> = {
   contrasenaActual: 'contrasenaActual',
   contrasenaNueva: 'contrasenaNueva',
 }
 
-/** Lógica de la ventana de cambio de contraseña: valores, validación, envío y resultado. */
 export function useCambiarContrasena() {
   const [valores, setValores] = useState<ContrasenaFormValues>(VALORES_INICIALES)
   const [errores, setErrores] = useState<Errores>({})

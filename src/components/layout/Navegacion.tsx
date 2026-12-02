@@ -5,11 +5,9 @@ import { ANILLO_FOCO_OSCURO } from '@/lib/estilos'
 import { cn } from '@/lib/utils'
 
 interface NavegacionProps {
-  /** Se llama al elegir una opción (en el celular sirve para cerrar el cajón). */
   alNavegar?: () => void
 }
 
-/** Las opciones del menú, una debajo de otra. */
 export function Navegacion({ alNavegar }: NavegacionProps) {
   const { sesion } = useAuth()
   const opciones = visiblesPara(ELEMENTOS_MENU, sesion.usuario?.rol ?? null)
@@ -21,7 +19,6 @@ export function Navegacion({ alNavegar }: NavegacionProps) {
           <li key={ruta}>
             <NavLink
               to={ruta}
-              // Si otra opción cuelga de esta (/paciente y /paciente/nuevo), solo se marca con la ruta exacta
               end={opciones.some((otra) => otra.ruta.startsWith(`${ruta}/`))}
               onClick={alNavegar}
               className={({ isActive }) =>

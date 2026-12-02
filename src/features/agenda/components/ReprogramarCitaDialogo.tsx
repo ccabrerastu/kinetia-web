@@ -14,7 +14,6 @@ interface ReprogramarCitaDialogoProps {
   catalogos: Catalogos
   open: boolean
   onOpenChange: (abierto: boolean) => void
-  /** Se llama cuando la cita ya quedó en su nuevo horario. */
   alReprogramar: () => void
 }
 
@@ -43,7 +42,6 @@ interface FormularioProps {
   alReprogramar: () => void
 }
 
-/** Se monta solo mientras la ventana está abierta, así cada vez que se abre empieza vacío. */
 function Formulario({ cita, catalogos, alCerrar, alReprogramar }: FormularioProps) {
   const { motivo, valores, errores, errorServidor, enviando, cambiar, cambiarMotivo, enviar } = useReprogramarCita(cita, () => {
     alCerrar()

@@ -1,22 +1,14 @@
-/** Reglas que debe cumplir un pago antes de registrarse (precio, convenio, comprobante, abonos, monto, primera cita). */
 import type { Db } from '../config/db'
 import { AppError } from '../errors/AppError'
 import type { CrearVentaDto } from '../schemas/venta.schema'
 import { eliminarArchivo } from '../utils/archivos'
 import { validarHorarioDisponible } from './cita.service'
 
-/**
- * Tipos de venta:
- *  - nueva: paquete o sesión nueva (pide patologías y la primera cita).
- *  - abono: 2.º o 3.er pago de un paquete en abonos (no pide patologías ni cita).
- */
 export type TipoVenta = 'nueva' | 'abono'
 
 export interface Paquete {
   idPaquete: number
-  /** Abono que debe seguir a este (los abonos que no son el último lo tienen). */
   idPaqueteSiguiente: number | null
-  /** Solo se vende a precio regular (la primera terapia). */
   soloPrecioLista: number
 }
 
@@ -24,7 +16,6 @@ export interface OrigenPrecio {
   idOrigenPrecio: number
   requiereConvenio: number
   esPrecioLista: number
-  /** La sesión no se cobra (S/ 0) y no lleva medio de pago. */
   esCanje: number
 }
 
@@ -38,7 +29,6 @@ export interface VentaOrigen {
   idOrigenPrecio: number
   idConvenio: number | null
   precioAplicado: number | null
-  /** Abono que sigue al último pago registrado de la cadena; null si ya no falta ninguno. */
   idPaqueteSiguiente: number | null
   totalPagado: number
   hijos: number
@@ -51,11 +41,6 @@ export interface Precios {
 
 const redondear = (monto: number) => Math.round(monto * 100) / 100
 
-/**
- * Pagar en partes (los paquetes con abono siguiente) solo existe a precio regular, y la primera terapia y la sola
- * evaluación, a precio regular o en canje. Con convenio, socio u otro precio, el paquete se paga completo.
- * El canje vale para cualquier paquete que se venda directo (los de pago en partes tienen su variante completa).
- */
 export function validarOrigenDelPaquete(paquete: Paquete, origenPrecio: OrigenPrecio) {
   if (origenPrecio.esPrecioLista) return
   if (origenPrecio.esCanje) {
@@ -68,7 +53,6 @@ export function validarOrigenDelPaquete(paquete: Paquete, origenPrecio: OrigenPr
   }
 }
 
-/** El medio de pago es obligatorio, salvo en un canje, donde no hay pago (devuelve null). */
 export async function obtenerMedioPago(tx: Db, origenPrecio: OrigenPrecio, idMedioPago: number | undefined): Promise<MedioPago | null> {
   if (origenPrecio.esCanje) {
     if (idMedioPago !== undefined) throw AppError.badRequest('Un canje no se paga: no indiques medio de pago')
@@ -82,7 +66,6 @@ export async function obtenerMedioPago(tx: Db, origenPrecio: OrigenPrecio, idMed
   )
 }
 
-/** Decide si la venta es nueva o un abono de una venta anterior, y valida que esa relación sea posible. */
 export async function clasificar(
   tx: Db,
   datos: CrearVentaDto,
@@ -94,7 +77,6 @@ export async function clasificar(
     return { tipo: 'nueva', origen: null }
   }
 
-  // Todos los abonos cuelgan de la venta raíz; el que toca lo marca el último pago de la cadena.
   const origen = await tx.exigir<VentaOrigen>(
     `SELECT v.idVenta, v.idPaciente, v.idOrigenPrecio, v.idConvenio, v.precio_aplicado,
             (SELECT up.idPaqueteSiguiente FROM tbVenta u
@@ -119,7 +101,6 @@ export async function clasificar(
   if (datos.idOrigenPrecio !== origen.idOrigenPrecio || (datos.idConvenio ?? null) !== origen.idConvenio) {
     throw AppError.badRequest('El abono debe tener el mismo origen de precio y convenio que el primero')
   }
-  // Un abono más solo tiene sentido mientras quede saldo.
   if (origen.hijos > 0 && origen.precioAplicado !== null && origen.totalPagado >= origen.precioAplicado) {
     throw AppError.conflict('Esa venta ya está pagada completa')
   }
@@ -135,7 +116,6 @@ export async function validarConvenio(tx: Db, origenPrecio: OrigenPrecio, idConv
   await tx.exigir('SELECT 1 FROM tbConvenio WHERE idConvenio = ? AND activo = 1', [idConvenio], 'El convenio no existe')
 }
 
-/** Exige el comprobante cuando el medio de pago lo pide; si no lo pide (o es un canje), descarta el archivo enviado. */
 export async function validarComprobante(medioPago: MedioPago | null, comprobante: Express.Multer.File | undefined) {
   if (medioPago?.requiereComprobante) {
     if (!comprobante) throw AppError.badRequest('Sube el comprobante del pago (billetera digital o transferencia)')
@@ -159,13 +139,6 @@ export async function obtenerPrecios(tx: Db, idPaquete: number, idOrigenPrecio: 
   return { precioLista: lista?.precio ?? null, precioAplicado: aplicado?.precio ?? null }
 }
 
-/**
- * El monto no puede superar el precio del paquete (o el saldo, si es un abono).
- * Un primer abono tampoco puede ser el precio completo: para pagar todo existe el paquete de pago completo,
- * y si no, quedaría un abono pendiente de S/ 0.
- * Un abono que no admite otro después (el último de la cadena) debe cubrir todo el saldo,
- * para que no quede deuda sin registrar.
- */
 export function validarMonto(
   tipo: TipoVenta,
   paquete: Paquete,
@@ -197,7 +170,6 @@ export function validarMonto(
   }
 }
 
-/** La primera cita se valida antes de insertar la venta: si falla, no se consume ningún código. */
 export async function validarPrimeraCita(tx: Db, tipo: TipoVenta, datos: CrearVentaDto) {
   if (tipo === 'abono') {
     if (datos.primeraCita) throw AppError.badRequest('Un abono no agenda citas')
@@ -207,7 +179,6 @@ export async function validarPrimeraCita(tx: Db, tipo: TipoVenta, datos: CrearVe
   await validarHorarioDisponible(tx, datos.idPaciente, datos.primeraCita)
 }
 
-/** Valida las patologías según el tipo de venta. Devuelve los ids únicos y el detalle de "Otros". */
 export async function validarPatologias(tx: Db, tipo: TipoVenta, datos: CrearVentaDto) {
   const ids = [...new Set(datos.idPatologias)]
 

@@ -14,7 +14,6 @@ const SIN_PAGO = 'Registra su pago para poder agendar la cita.'
 
 const HORARIO_INICIAL: ValoresHorario = { idFisioterapeuta: '', fecha: '', hora: '' }
 
-/** Si se repite cada semana y cuántas sesiones: todas las que le quedan, o las que se elijan. */
 export interface HorarioFijoElegido {
   activo: boolean
   modo: 'todas' | 'elegir'
@@ -23,10 +22,8 @@ export interface HorarioFijoElegido {
 
 const SIN_HORARIO_FIJO: HorarioFijoElegido = { activo: false, modo: 'todas', cantidad: '' }
 
-/** Lo que se muestra al terminar: una cita suelta o un horario fijo. */
 export type Resultado = { tipo: 'cita'; cita: CitaAgendada } | { tipo: 'horarioFijo'; paciente: string; hora: string; datos: HorarioFijoCreado }
 
-/** Cómo se llaman en el servidor los campos que pueden venir con error. */
 const CAMPOS_SERVIDOR: Record<string, Campo> = {
   idVenta: 'fuente',
   idSesionGratis: 'fuente',
@@ -36,7 +33,6 @@ const CAMPOS_SERVIDOR: Record<string, Campo> = {
   sesiones: 'cantidad',
 }
 
-/** Lógica del formulario de citas: paciente, qué sesión usa, horario, validación, envío y resultado. */
 export function useCitaForm() {
   const [valores, setValores] = useState<ValoresHorario>(HORARIO_INICIAL)
   const [errores, setErrores] = useState<Errores>({})
@@ -49,7 +45,6 @@ export function useCitaForm() {
 
   const opciones = useOpcionesCita(paciente?.idPaciente ?? null)
   const disponibles = opciones.estado === 'listo' ? opciones.datos.filter((opcion) => !opcion.bloqueada) : []
-  // Si el paciente solo puede usar una opción, ya queda elegida: un toque menos.
   const fuente = fuenteElegida ?? (disponibles.length === 1 ? disponibles[0].clave : null)
   const opcionElegida = opciones.estado === 'listo' ? opciones.datos.find((opcion) => opcion.clave === fuente) : undefined
 
@@ -74,7 +69,6 @@ export function useCitaForm() {
     limpiarError('fuente')
   }
 
-  /** Cambiar de paciente deja sin efecto la sesión elegida (y su aviso de error), que era de otra persona. */
   const elegirPaciente = (elegido: Paciente) => {
     setPaciente(elegido)
     setFuenteElegida(null)
@@ -97,7 +91,6 @@ export function useCitaForm() {
     const entrada: CitaEntrada = { idPaciente: paciente ? String(paciente.idPaciente) : '', fuente: fuente ?? '', ...valores }
     const validacion = citaSchema.safeParse(entrada)
     if (!validacion.success || !opcionElegida) {
-      // Sin ninguna sesión que usar, lo que falta no es elegir sino pagar.
       const sinPago = opciones.estado === 'listo' && opciones.datos.length === 0
       const faltaFuente = { fuente: sinPago ? SIN_PAGO : FALTA_FUENTE }
       mostrarErrores(() =>

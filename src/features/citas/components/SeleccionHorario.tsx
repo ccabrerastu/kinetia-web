@@ -14,12 +14,10 @@ interface SeleccionHorarioProps {
   valores: ValoresHorario
   errores: Partial<Record<keyof ValoresHorario, string>>
   onCambiar: (campo: keyof ValoresHorario, valor: string) => void
-  /** Primer día elegible; por defecto, hoy. Sirve para que una sesión no quede antes que la anterior. */
   fechaMinima?: string
   disabled?: boolean
 }
 
-/** Quién atiende, qué día y a qué hora. Lo usan el formulario de pago (primera cita) y el de citas. */
 export function SeleccionHorario({ catalogos, valores, errores, onCambiar, fechaMinima, disabled }: SeleccionHorarioProps) {
   const [hoy] = useState(hoyISO)
   const desde = fechaMinima && fechaMinima > hoy ? fechaMinima : hoy

@@ -20,7 +20,6 @@ interface PacienteSelectorProps {
   disabled?: boolean
 }
 
-/** Busca un paciente por nombre, apellido o DNI y lo deja elegido. Se reutiliza en pagos y citas. */
 export function PacienteSelector({ paciente, onElegir, onQuitar, error, disabled }: PacienteSelectorProps) {
   const id = useId()
   const errorId = `${id}-error`
@@ -29,7 +28,7 @@ export function PacienteSelector({ paciente, onElegir, onQuitar, error, disabled
   const resultados = useConsulta(busqueda.length >= MIN_LETRAS ? busqueda : null, buscarPacientes, ESPERA_MS)
 
   const elegir = (encontrado: Paciente) => {
-    setTexto('') // al pulsar "Cambiar" se empieza una búsqueda nueva, no con el texto anterior
+    setTexto('')
     onElegir(encontrado)
   }
 

@@ -9,13 +9,10 @@ import { RejillaEvaluacion } from './RejillaEvaluacion'
 
 interface EvaluacionHistoriaProps {
   idPaciente: number
-  /** La evaluación guardada; null si todavía no se ha llenado. */
   evaluacion: Evaluacion | null
-  /** Se llama con la evaluación ya guardada, para que la pantalla (y el PDF) usen lo nuevo. */
   alGuardar: (evaluacion: Evaluacion) => void
 }
 
-/** La evaluación del paciente: se ve tal cual la hoja y se llena o edita ahí mismo. */
 export function EvaluacionHistoria({ idPaciente, evaluacion, alGuardar }: EvaluacionHistoriaProps) {
   const [editando, setEditando] = useState(false)
 

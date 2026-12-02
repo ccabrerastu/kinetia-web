@@ -1,7 +1,6 @@
 import type { HTMLAttributes } from 'react'
 import { cn } from '@/lib/utils'
 
-/** Tarjeta blanca con sombra suave: el contenedor de formularios y paneles. */
 export function Tarjeta({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div

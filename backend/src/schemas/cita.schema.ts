@@ -3,7 +3,6 @@ import { MAX_DIAS_AGENDA, MAX_SESIONES_HORARIO_FIJO } from '../config/negocio'
 import { diasEntre } from '../utils/fechas'
 import { fechaSchema, horaSchema, idSchema, textoOpcionalSchema } from './comunes.schema'
 
-/** Datos para agendar una cita (también se usa para la primera cita al registrar una venta). */
 export const horarioCitaSchema = z.object({
   idFisioterapeuta: idSchema,
   fecha: fechaSchema,
@@ -12,21 +11,16 @@ export const horarioCitaSchema = z.object({
 
 export const agendarCitaSchema = horarioCitaSchema
   .extend({
-    /** Paquete del que sale la sesión... */
     idVenta: idSchema.optional(),
-    /** ...o la sesión gratis que se canjea (una de las dos). */
     idSesionGratis: idSchema.optional(),
-    /** Cita cancelada de la que viene esta, si es una reprogramación. */
     idCitaOrigen: idSchema.optional(),
   })
   .refine((datos) => (datos.idVenta === undefined) !== (datos.idSesionGratis === undefined), {
     message: 'Indica el paquete (idVenta) o la sesión gratis (idSesionGratis), pero no ambos',
   })
 
-/** Horario fijo: la fecha elegida marca el día de la semana; se repite cada semana a la misma hora. */
 export const horarioFijoSchema = horarioCitaSchema.extend({
   idVenta: idSchema,
-  /** Cuántas sesiones agendar; si no se indica, todas las que le quedan al paquete. */
   sesiones: z.coerce.number().int('Indica un número entero').min(2, 'Un horario fijo necesita al menos 2 sesiones').max(MAX_SESIONES_HORARIO_FIJO).optional(),
 })
 
@@ -35,7 +29,6 @@ export const cancelarCitaSchema = z.object({
   observacion: textoOpcionalSchema('La observación', 255),
 })
 
-/** Reprogramar: el nuevo horario y el motivo (el mismo catálogo que al cancelar). */
 export const reprogramarCitaSchema = horarioCitaSchema.extend({
   idMotivoCancelacion: idSchema,
 })
@@ -54,7 +47,6 @@ export const agendaSchema = z
 
 export const cuposSchema = z.object({ fecha: fechaSchema })
 
-/** Sesiones de un paciente: se piden por su id, o buscando por nombre, apellido o DNI. */
 export const buscarSesionesSchema = z
   .object({
     idPaciente: idSchema.optional(),

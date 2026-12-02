@@ -12,7 +12,6 @@ interface HorarioFijoRegistradoProps {
   alAgendarOtra: () => void
 }
 
-/** Confirmación del horario fijo: qué sesiones quedaron agendadas. */
 export function HorarioFijoRegistrado({ paciente, hora, resultado, alAgendarOtra }: HorarioFijoRegistradoProps) {
   const { creadas } = resultado
 

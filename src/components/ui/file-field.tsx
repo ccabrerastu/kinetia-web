@@ -5,7 +5,6 @@ import { Label } from './label'
 
 interface FileFieldProps {
   label: string
-  /** Tipos permitidos, como en `accept` (ej. "image/*,application/pdf"). */
   accept: string
   archivo: File | null
   onChange: (archivo: File | null) => void
@@ -14,7 +13,6 @@ interface FileFieldProps {
   disabled?: boolean
 }
 
-/** Selector de archivo: en el celular abre la galería o la cámara. Muestra el archivo elegido y permite quitarlo. */
 export function FileField({ label, accept, archivo, onChange, error, ayuda, disabled }: FileFieldProps) {
   const id = useId()
   const errorId = `${id}-error`
@@ -23,7 +21,7 @@ export function FileField({ label, accept, archivo, onChange, error, ayuda, disa
   const elegir = (evento: ChangeEvent<HTMLInputElement>) => onChange(evento.target.files?.[0] ?? null)
 
   const quitar = () => {
-    if (input.current) input.current.value = '' // permite volver a elegir el mismo archivo
+    if (input.current) input.current.value = ''
     onChange(null)
   }
 
@@ -41,7 +39,6 @@ export function FileField({ label, accept, archivo, onChange, error, ayuda, disa
         className="sr-only"
       />
 
-      {/* El contenedor visible es el que se marca como inválido, para poder llevar la vista hasta él */}
       <div aria-invalid={error ? true : undefined} tabIndex={-1} className="outline-none">
           {archivo ? (
           <div className="flex items-center gap-3 rounded-xl border border-border bg-brand-50 p-3">

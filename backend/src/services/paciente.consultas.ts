@@ -4,7 +4,6 @@ import type { ListaPacientesDto } from '../schemas/paciente.schema'
 import { filtroBusqueda } from '../utils/busqueda'
 import { paginar } from '../utils/paginacion'
 
-/** Condiciones extra de la lista: por estado y por sesión gratis. La collation explícita evita el choque con los textos fijos de la vista. */
 function filtrosExtra({ estado, gratis }: Pick<ListaPacientesDto, 'estado' | 'gratis'>) {
   const condiciones: string[] = []
   const params: unknown[] = []
@@ -14,14 +13,12 @@ function filtrosExtra({ estado, gratis }: Pick<ListaPacientesDto, 'estado' | 'gr
   }
   if (gratis === 'disponible') condiciones.push("sesion_gratis COLLATE utf8mb4_unicode_ci = 'Disponible'")
   if (gratis === 'por_ganar') {
-    // Todavía no la gana y le faltan pocas asistencias
     condiciones.push('sesion_gratis IS NULL AND sesiones_para_gratis >= ? AND sesiones_para_gratis < ?')
     params.push(SESIONES_PARA_SESION_GRATIS - SESIONES_AVISO_SESION_GRATIS, SESIONES_PARA_SESION_GRATIS)
   }
   return { condiciones, params }
 }
 
-/** Pacientes con su resumen (cómo llegó, pagos, estado, sesión gratis), los más recientes primero, de a 8; se busca por nombre o DNI. */
 export async function listarResumen({ buscar, pagina, estado, gratis }: ListaPacientesDto) {
   const busqueda = filtroBusqueda(buscar, ['paciente', 'dni'])
   const extra = filtrosExtra({ estado, gratis })

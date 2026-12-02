@@ -20,12 +20,10 @@ import type { Evaluacion, HistoriaClinica } from '../types'
 
 const VOLVER = { ruta: '/historia-clinica', etiqueta: 'Historia clínica' }
 
-/** La historia clínica de un paciente: datos personales, evaluación, sesiones y pagos, con el botón para exportarla a PDF. */
 export default function HistoriaPacientePage() {
   const idPaciente = enteroPositivo(useParams().idPaciente ?? null)
   const historia = useConsulta(idPaciente, obtenerHistoria)
   const { exportando, error, exportar } = useExportarPdf()
-  // La evaluación recién guardada (si la hay) manda sobre la que llegó con la historia
   const [evaluacionGuardada, setEvaluacionGuardada] = useState<Evaluacion | null>(null)
 
   if (idPaciente === null) {

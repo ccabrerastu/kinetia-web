@@ -8,7 +8,6 @@ import type { ResumenVenta } from '../types'
 
 const fechaDeVenta = (venta: ResumenVenta) => venta.fechaVenta.slice(0, 10)
 
-/** Dos líneas en la misma celda: el dato y, debajo y más tenue, lo que lo acompaña. */
 const Apilado = ({ principal, detalle }: { principal: ReactNode; detalle?: ReactNode }) => (
   <>
     {principal}
@@ -16,7 +15,6 @@ const Apilado = ({ principal, detalle }: { principal: ReactNode; detalle?: React
   </>
 )
 
-// Los datos de la hoja de Excel se juntan de a dos o tres por celda para que la tabla quepa sin desplazarse.
 const columnas = (verPagos: (venta: ResumenVenta) => void): Columna<ResumenVenta>[] => [
   {
     titulo: 'Venta',
@@ -56,7 +54,6 @@ const columnas = (verPagos: (venta: ResumenVenta) => void): Columna<ResumenVenta
     titulo: 'Saldo tras el pago',
     numerica: true,
     celda: (venta) => {
-      // Solo se marca en rojo la deuda vigente: el último pago de un paquete que todavía debe. En los pagos anteriores es un dato histórico
       const debe = venta.esUltimoPago && venta.saldoActual !== null && venta.saldoActual > 0
       return (
         <Apilado
@@ -81,7 +78,6 @@ const columnas = (verPagos: (venta: ResumenVenta) => void): Columna<ResumenVenta
       )
       return (
         <>
-          {/* El estado abre el detalle de los pagos del paquete (también con un solo pago: se ve cuánto falta) */}
           <button type="button" onClick={() => verPagos(venta)} aria-label={`Ver los pagos del paquete ${venta.codigoVenta}`} className="cursor-pointer rounded-full underline-offset-2 hover:underline focus-visible:ring-4 focus-visible:ring-ring/30 focus-visible:outline-none">
             {etiqueta}
           </button>
@@ -96,13 +92,10 @@ const columnas = (verPagos: (venta: ResumenVenta) => void): Columna<ResumenVenta
 
 interface TablaVentasProps {
   ventas: ResumenVenta[]
-  /** Se toca el estado de un pago: abre el detalle de los pagos de su paquete. */
   alVerPagos: (venta: ResumenVenta) => void
-  /** Hay una búsqueda en curso: si no hay resultados, el mensaje lo dice. */
   buscando: boolean
 }
 
-/** Cada pago (venta o abono) con su precio, lo cobrado, el saldo y las sesiones. En el celular, una tarjeta por pago. */
 export function TablaVentas({ ventas, alVerPagos, buscando }: TablaVentasProps) {
   return (
     <TablaResponsive

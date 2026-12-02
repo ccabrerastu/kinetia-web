@@ -4,19 +4,12 @@ import { cn } from '@/lib/utils'
 export interface Columna<T> {
   titulo: string
   celda: (fila: T) => ReactNode
-  /** En el celular es el título de la tarjeta. */
   principal?: boolean
-  /** En el celular va al pie de la tarjeta, sin etiqueta (por ejemplo, los botones de acciones). */
   acciones?: boolean
-  /** Lo que se escribe como título de la tarjeta en el celular, si debe ser distinto de la celda de la tabla. */
   tituloMovil?: (fila: T) => ReactNode
-  /** En el celular no sale en la tarjeta (ya está en el título, por ejemplo). */
   soloEscritorio?: boolean
-  /** Solo sale en la tarjeta del celular (en la tabla ya va dentro de otra celda). */
   soloMovil?: boolean
-  /** Números y montos: alineados a la derecha. */
   numerica?: boolean
-  /** Clases de la celda en la tabla (ancho, alineación...). */
   className?: string
 }
 
@@ -24,13 +17,10 @@ interface TablaResponsiveProps<T> {
   columnas: Columna<T>[]
   filas: T[]
   clave: (fila: T) => string | number
-  /** Qué contiene la tabla (la leen los lectores de pantalla). */
   descripcion: string
-  /** Se muestra cuando no hay filas. */
   vacio: ReactNode
 }
 
-/** Tabla en pantallas grandes; en el celular, una tarjeta por fila (el título, los datos con su etiqueta y las acciones al pie). */
 export function TablaResponsive<T>({ columnas, filas, clave, descripcion, vacio }: TablaResponsiveProps<T>) {
   if (filas.length === 0) return <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">{vacio}</p>
 

@@ -10,7 +10,6 @@ interface VentaRegistradaProps {
   alRegistrarOtro: () => void
 }
 
-/** Confirmación tras registrar un pago: código de venta, resumen y primera cita. */
 export function VentaRegistrada({ pago: { venta, cita }, alRegistrarOtro }: VentaRegistradaProps) {
   const filas: [string, string][] = [
     ['Paciente', `${venta.paciente} (${venta.codigoPaciente})`],

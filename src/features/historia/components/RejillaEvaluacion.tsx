@@ -2,15 +2,12 @@ import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { GRUPOS_EVALUACION, type CampoEvaluacion } from '../evaluacion'
 
-/** Columnas según cuántos campos tiene el bloque (en el celular siempre es una). */
 const COLUMNAS: Record<number, string> = { 1: '', 2: 'sm:grid-cols-2', 3: 'lg:grid-cols-3' }
 
 interface RejillaEvaluacionProps {
-  /** Cómo se dibuja cada campo: de solo lectura o como campo de texto para editar. */
   renderCampo: (campo: CampoEvaluacion) => ReactNode
 }
 
-/** La hoja de evaluación con su distribución (la misma para ver y para editar). */
 export function RejillaEvaluacion({ renderCampo }: RejillaEvaluacionProps) {
   return (
     <div className="space-y-5">

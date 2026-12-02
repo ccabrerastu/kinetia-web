@@ -6,15 +6,11 @@ import { Label } from './label'
 
 export interface FormFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {
   label: string
-  /** Mensaje de error; si existe, el campo se marca como inválido. */
   error?: string
-  /** Icono a la izquierda del campo. */
   icon?: LucideIcon
-  /** Contenido a la derecha del campo (por ejemplo, un botón). */
   endAdornment?: ReactNode
 }
 
-/** Campo de formulario completo: etiqueta, icono, input y mensaje de error accesibles. */
 export function FormField({ label, error, icon: Icon, endAdornment, className, ...props }: FormFieldProps) {
   const id = useId()
   const errorId = `${id}-error`
